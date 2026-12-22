@@ -324,9 +324,9 @@ public class ComposeMessageActivity extends AppCompatActivity {
                 }
                 int statusCode = item.optInt("statusCode", -1);
                 String gatewayStatus = item.optString("status", "");
-                // 100 = processed, 101 = sent, 102 = queued.
-                // These are accepted submissions; 4xx/5xx are failures.
-                boolean sent = (statusCode >= 100 && statusCode < 400)
+                // Africa's Talking recipient codes 100, 101 and 102 mean
+                // processed, sent and queued respectively. Other codes fail.
+                boolean sent = (statusCode == 100 || statusCode == 101 || statusCode == 102)
                         || "success".equalsIgnoreCase(gatewayStatus.trim())
                         || "queued".equalsIgnoreCase(gatewayStatus.trim())
                         || "processed".equalsIgnoreCase(gatewayStatus.trim());
