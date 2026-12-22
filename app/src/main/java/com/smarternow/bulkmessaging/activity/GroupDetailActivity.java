@@ -68,6 +68,7 @@ public class GroupDetailActivity extends AppCompatActivity {
             if (showingArchivedContacts) confirmRestoreContact(contact.getId());
             else confirmArchiveContact(contact.getId());
         });
+        contactAdapter.setArchivedMode(false);
         rvContacts.setLayoutManager(new LinearLayoutManager(this));
         rvContacts.setAdapter(contactAdapter);
 
