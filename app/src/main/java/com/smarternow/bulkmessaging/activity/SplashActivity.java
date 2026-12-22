@@ -24,7 +24,6 @@ import com.smarternow.bulkmessaging.repository.GroupRepository;
 import com.smarternow.bulkmessaging.repository.SmsRepository;
 import com.smarternow.bulkmessaging.service.AfricaTalkingService;
 import com.smarternow.bulkmessaging.util.MessageValidator;
-import com.smarternow.bulkmessaging.util.PermissionManager;
 import com.smarternow.bulkmessaging.util.PrefsManager;
 
 import org.json.JSONObject;
@@ -73,13 +72,8 @@ public class SplashActivity extends AppCompatActivity {
         // Fade + scale bounce in on the logo
         animateLogoIn();
 
-        // Permission gate: request runtime permissions before any DB/network work
-        if (PermissionManager.launchIfNeeded(this)) {
-            tvValidationStatus.setText(getString(R.string.perm_required));
-            tvValidationStatus.setTextColor(getColor(R.color.validation_amber));
-            return;
-        }
-
+        // Notifications are optional and are not required for composing or sending SMS
+        // through the gateway. Do not block app startup on a notification permission prompt.
         long startTime = System.currentTimeMillis();
         runAutoPickValidation(startTime);
     }
@@ -290,28 +284,6 @@ private void fadeTransitionTo(Intent intent) {
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
             finish();
         }, 400);
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PermissionManager.REQUEST_CODE) {
-            if (PermissionManager.isGrantedResult(grantResults)) {
-                runAutoPickValidation(System.currentTimeMillis());
-            } else {
-                tvValidationStatus.setText(getString(R.string.perm_denied));
-                tvValidationStatus.setTextColor(getColor(R.color.validation_red));
-                tvValidationStatus.setOnClickListener(v -> {
-                    tvValidationStatus.setOnClickListener(null);
-                    if (!PermissionManager.launchIfNeeded(this)) {
-                        runAutoPickValidation(System.currentTimeMillis());
-                    }
-                });
-                // Still continue to dashboard after delay even if denied
-                new Handler(Looper.getMainLooper()).postDelayed(
-                        () -> navigateNext(new PrefsManager(this), new SmsRepository(this)), 1200);
-            }
-        }
     }
 
     @Override

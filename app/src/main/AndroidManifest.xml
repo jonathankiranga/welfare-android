@@ -3,8 +3,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Android 13 notification permission handled at runtime by PermissionManager -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Notifications are optional; app startup and SMS gateway operations do not require them. -->
 
     <application
         android:name=".SmarternowApp"
