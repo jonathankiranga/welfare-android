@@ -12,6 +12,7 @@ public class SmsMessage {
     public static final String STATUS_FAILED = "FAILED";
     public static final String STATUS_ACCEPTED = "ACCEPTED";
     public static final String STATUS_REJECTED = "REJECTED";
+    public static final String STATUS_PARTIAL = "PARTIAL";
 
     /** Target type values */
     public static final String TARGET_ALL = "ALL";
