@@ -31,6 +31,7 @@ public class GroupRepository {
         if (group != null) {
             group.setName(name);
             group.setDescription(description);
+            group.setUpdatedAt(System.currentTimeMillis());
             db.groupDao().update(group);
         }
     }
