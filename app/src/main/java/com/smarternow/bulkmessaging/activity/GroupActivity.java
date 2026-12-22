@@ -69,6 +69,7 @@ public class GroupActivity extends AppCompatActivity {
 
         findViewById(R.id.tvArchivedGroups).setOnClickListener(v -> {
             showingArchived = !showingArchived;
+            groupAdapter.setArchivedMode(showingArchived);
             ((android.widget.TextView) v).setText(showingArchived ? "Back to active groups" : "View archived groups");
             findViewById(R.id.fabAddGroup).setEnabled(!showingArchived);
             loadGroups();
