@@ -250,6 +250,10 @@ public class ComposeMessageActivity extends AppCompatActivity {
                     targetGroupId == TARGET_ALL_GROUP_ID ? SmsMessage.TARGET_ALL : SmsMessage.TARGET_GROUP,
                     targetGroupId, targetGroupName, count, SmsMessage.STATUS_PENDING);
 
+            // Persist the exact recipient snapshot before the gateway call.
+            // This makes individual success/failure visible even after the app is closed.
+            smsRepo.createRecipientRecords(messageId, recipients);
+
             List<String> numbers = new ArrayList<>();
             for (Contact c : recipients) numbers.add(MessageUtil.normalizePhone(c.getPhoneNumber()));
 
@@ -262,37 +266,79 @@ public class ComposeMessageActivity extends AppCompatActivity {
                     numbers, messageText, new AfricaTalkingService.SmsCallback() {
                         @Override
                         public void onSuccess(JSONObject response) {
-                            int sent = parseSentCount(response);
-                            smsRepo.updateMessageStatusAndResponse(finalMessageId,
-                                    sent > 0 ? SmsMessage.STATUS_ACCEPTED : SmsMessage.STATUS_SENT,
-                                    response.toString());
-                            runOnUiThread(() -> {
-                                sendInProgress = false;
-                                btnSendNow.setEnabled(true);
-                                btnQueue.setEnabled(true);
-                                Toast.makeText(ComposeMessageActivity.this,
-                                        ComposeMessageActivity.this.getString(R.string.at_accepted, sent), Toast.LENGTH_LONG).show();
-                                etMessage.setText("");
+                            executor.execute(() -> {
+                                persistGatewayRecipientResults(finalMessageId, recipients, response);
+                                int sent = smsRepo.getRecipientSentCount(finalMessageId);
+                                int failed = smsRepo.getRecipientFailedCount(finalMessageId);
+                                String campaignStatus = sent == count
+                                        ? SmsMessage.STATUS_ACCEPTED
+                                        : (sent > 0 ? SmsMessage.STATUS_PARTIAL : SmsMessage.STATUS_FAILED);
+                                smsRepo.updateMessageStatusAndResponse(finalMessageId,
+                                        campaignStatus, response.toString());
+                                runOnUiThread(() -> {
+                                    sendInProgress = false;
+                                    btnSendNow.setEnabled(true);
+                                    btnQueue.setEnabled(true);
+                                    Toast.makeText(ComposeMessageActivity.this,
+                                            "SMS submission results: " + sent + " sent, " + failed + " failed.",
+                                            Toast.LENGTH_LONG).show();
+                                    etMessage.setText("");
+                                });
                             });
                         }
 
                         @Override
                         public void onFailure(String errorMessage) {
-                            smsRepo.updateMessageStatusAndResponse(finalMessageId,
-                                    SmsMessage.STATUS_FAILED, errorMessage);
-                            runOnUiThread(() -> {
-                                sendInProgress = false;
-                                btnSendNow.setEnabled(true);
-                                btnQueue.setEnabled(true);
-                                new AlertDialog.Builder(ComposeMessageActivity.this)
-                                        .setTitle(getString(R.string.dialog_send_failed))
-                                        .setMessage(errorMessage)
-                                        .setPositiveButton(getString(R.string.dialog_positive_ok), null)
-                                        .show();
+                            executor.execute(() -> {
+                                smsRepo.markPendingRecipientsFailed(finalMessageId, errorMessage);
+                                smsRepo.updateMessageStatusAndResponse(finalMessageId,
+                                        SmsMessage.STATUS_FAILED, errorMessage);
+                                runOnUiThread(() -> {
+                                    sendInProgress = false;
+                                    btnSendNow.setEnabled(true);
+                                    btnQueue.setEnabled(true);
+                                    new AlertDialog.Builder(ComposeMessageActivity.this)
+                                            .setTitle(getString(R.string.dialog_send_failed))
+                                            .setMessage(errorMessage)
+                                            .setPositiveButton(getString(R.string.dialog_positive_ok), null)
+                                            .show();
+                                });
                             });
                         }
                     });
         });
+    }
+
+    private void persistGatewayRecipientResults(long campaignId, List<Contact> requested,
+                                                JSONObject response) {
+        JSONObject data = response.optJSONObject("SMSMessageData");
+        JSONArray results = data == null ? null : data.optJSONArray("Recipients");
+        if (results != null) {
+            for (int i = 0; i < results.length(); i++) {
+                JSONObject item = results.optJSONObject(i);
+                if (item == null) continue;
+
+                String number = item.optString("number", "");
+                if (number.trim().isEmpty() && i < requested.size()) {
+                    number = requested.get(i).getPhoneNumber();
+                }
+                int statusCode = item.optInt("statusCode", -1);
+                String gatewayStatus = item.optString("status", "");
+                boolean sent = statusCode == 101
+                        || "success".equalsIgnoreCase(gatewayStatus.trim());
+                String reason = sent ? null : gatewayStatus;
+                if (!sent && (reason == null || reason.trim().isEmpty())) {
+                    reason = "Africa's Talking did not accept this recipient (status code "
+                            + statusCode + ").";
+                }
+                smsRepo.updateRecipientResult(campaignId, number, sent,
+                        item.optString("messageId", null), statusCode, reason);
+            }
+        }
+
+        // Any requested number omitted from the API response is not counted as sent.
+        smsRepo.markPendingRecipientsFailed(campaignId,
+                "No recipient result was returned by Africa's Talking.");
     }
 
     private List<Contact> resolveRecipients(long targetGroupId) {
