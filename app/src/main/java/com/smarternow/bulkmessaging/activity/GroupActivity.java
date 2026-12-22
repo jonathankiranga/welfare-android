@@ -21,8 +21,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Screens for managing groups: create, rename, delete and open a group's
- * contact list. Contacts are what the bulk SMS targets.
+ * Screens for managing groups: create, rename, archive and restore groups,
+ * and open a group's contact list. Contacts are what the bulk SMS targets.
  */
 public class GroupActivity extends AppCompatActivity {
 
