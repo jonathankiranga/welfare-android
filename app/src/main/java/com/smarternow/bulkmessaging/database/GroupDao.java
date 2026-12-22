@@ -5,7 +5,6 @@ import androidx.room.Insert;
 import androidx.room.Query;
 import androidx.room.Update;
 
-import com.smarternow.bulkmessaging.model.Contact;
 import com.smarternow.bulkmessaging.model.Group;
 import com.smarternow.bulkmessaging.model.GroupWithCount;
 
@@ -72,12 +71,12 @@ public interface GroupDao {
     @Query("SELECT COUNT(*) FROM groups WHERE archived = 0")
     int getActiveGroupCount();
 
-    @Query("SELECT COUNT(*) FROM contacts WHERE archived = 0")
+    @Query("SELECT COUNT(*) FROM contacts c INNER JOIN groups g ON g.id = c.groupId WHERE c.archived = 0 AND g.archived = 0")
     int getActiveContactCount();
 
-    @Query("SELECT COUNT(*) FROM groups")
+    @Query("SELECT COUNT(*) FROM groups WHERE archived = 0")
     int getGroupCount();
 
-    @Query("SELECT COUNT(*) FROM contacts")
+    @Query("SELECT COUNT(*) FROM contacts c INNER JOIN groups g ON g.id = c.groupId WHERE c.archived = 0 AND g.archived = 0")
     int getTotalContacts();
 }
