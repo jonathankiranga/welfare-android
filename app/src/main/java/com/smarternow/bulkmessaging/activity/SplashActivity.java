@@ -18,6 +18,8 @@ import androidx.core.splashscreen.SplashScreen;
 
 import com.smarternow.bulkmessaging.R;
 import com.smarternow.bulkmessaging.model.SmsMessage;
+import com.smarternow.bulkmessaging.model.SmsRecipient;
+import com.smarternow.bulkmessaging.model.Contact;
 import com.smarternow.bulkmessaging.repository.GroupRepository;
 import com.smarternow.bulkmessaging.repository.SmsRepository;
 import com.smarternow.bulkmessaging.service.AfricaTalkingService;
@@ -26,6 +28,7 @@ import com.smarternow.bulkmessaging.util.PermissionManager;
 import com.smarternow.bulkmessaging.util.PrefsManager;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -251,16 +254,24 @@ public class SplashActivity extends AppCompatActivity {
                 }
 
                 final long msgId = message.getId();
+                // Save the recipient snapshot for queued campaigns as well.
+                repo.createRecipientRecords(msgId, contacts);
                 service.sendBulkSms(apiKey, username, senderId, numbers,
                         message.getMessageText(), new AfricaTalkingService.SmsCallback() {
                             @Override
                             public void onSuccess(JSONObject response) {
+                                persistGatewayRecipientResults(repo, msgId, contacts, response);
+                                int sent = repo.getRecipientSentCount(msgId);
+                                String campaignStatus = sent == contacts.size()
+                                        ? SmsMessage.STATUS_ACCEPTED
+                                        : (sent > 0 ? SmsMessage.STATUS_PARTIAL : SmsMessage.STATUS_FAILED);
                                 repo.updateMessageStatusAndResponse(
-                                        msgId, SmsMessage.STATUS_ACCEPTED, response.toString());
+                                        msgId, campaignStatus, response.toString());
                             }
 
                             @Override
                             public void onFailure(String errorMessage) {
+                                repo.markPendingRecipientsFailed(msgId, errorMessage);
                                 repo.updateMessageStatusAndResponse(
                                         msgId, SmsMessage.STATUS_FAILED, errorMessage);
                             }
