@@ -11,10 +11,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.smarternow.bulkmessaging.model.Contact;
 import com.smarternow.bulkmessaging.model.Group;
 import com.smarternow.bulkmessaging.model.SmsMessage;
+import com.smarternow.bulkmessaging.model.SmsRecipient;
 
 @Database(
-        entities = {Group.class, Contact.class, SmsMessage.class},
-        version = 2,
+        entities = {Group.class, Contact.class, SmsMessage.class, SmsRecipient.class},
+        version = 3,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -22,6 +23,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract GroupDao groupDao();
     public abstract ContactDao contactDao();
     public abstract SmsMessageDao smsMessageDao();
+    public abstract SmsRecipientDao smsRecipientDao();
 
     private static volatile AppDatabase INSTANCE;
 
@@ -43,6 +45,15 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS sms_recipients (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, campaignId INTEGER NOT NULL, contactName TEXT, phoneNumber TEXT, status TEXT, gatewayMessageId TEXT, gatewayStatusCode INTEGER NOT NULL DEFAULT 0, failureReason TEXT, updatedAt INTEGER NOT NULL, FOREIGN KEY(campaignId) REFERENCES sms_messages(id) ON DELETE CASCADE)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_sms_recipients_campaignId ON sms_recipients(campaignId)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_sms_recipients_phoneNumber ON sms_recipients(phoneNumber)");
+        }
+    };
+
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -51,7 +62,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "smarternow_db"
-                    ).addMigrations(MIGRATION_1_2).fallbackToDestructiveMigration().build();
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).fallbackToDestructiveMigration().build();
                 }
             }
         }
