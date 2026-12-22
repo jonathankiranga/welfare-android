@@ -55,6 +55,10 @@ public class GroupRepository {
         return db.groupDao().getGroupsWithContactCount();
     }
 
+    public List<GroupWithCount> getArchivedGroupsWithContactCount() {
+        return db.groupDao().getArchivedGroupsWithContactCount();
+    }
+
     public Group getGroupById(long groupId) {
         return db.groupDao().getGroupById(groupId);
     }
