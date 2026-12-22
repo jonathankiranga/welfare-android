@@ -48,7 +48,7 @@ public abstract class AppDatabase extends RoomDatabase {
     static final Migration MIGRATION_2_3 = new Migration(2, 3) {
         @Override
         public void migrate(SupportSQLiteDatabase db) {
-            db.execSQL("CREATE TABLE IF NOT EXISTS sms_recipients (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, campaignId INTEGER NOT NULL, contactName TEXT, phoneNumber TEXT, status TEXT, gatewayMessageId TEXT, gatewayStatusCode INTEGER NOT NULL DEFAULT 0, failureReason TEXT, updatedAt INTEGER NOT NULL, FOREIGN KEY(campaignId) REFERENCES sms_messages(id) ON DELETE CASCADE)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS sms_recipients (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, campaignId INTEGER NOT NULL, contactName TEXT, phoneNumber TEXT, status TEXT, gatewayMessageId TEXT, gatewayStatusCode INTEGER NOT NULL, failureReason TEXT, updatedAt INTEGER NOT NULL, FOREIGN KEY(campaignId) REFERENCES sms_messages(id) ON DELETE CASCADE)");
             db.execSQL("CREATE INDEX IF NOT EXISTS index_sms_recipients_campaignId ON sms_recipients(campaignId)");
             db.execSQL("CREATE INDEX IF NOT EXISTS index_sms_recipients_phoneNumber ON sms_recipients(phoneNumber)");
         }
