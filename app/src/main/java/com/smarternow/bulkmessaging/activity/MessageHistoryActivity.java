@@ -14,6 +14,7 @@ import com.google.android.material.button.MaterialButton;
 import com.smarternow.bulkmessaging.R;
 import com.smarternow.bulkmessaging.adapter.MessageHistoryAdapter;
 import com.smarternow.bulkmessaging.model.SmsMessage;
+import com.smarternow.bulkmessaging.model.SmsRecipient;
 import com.smarternow.bulkmessaging.repository.SmsRepository;
 
 import java.util.List;
@@ -85,22 +86,48 @@ public class MessageHistoryActivity extends AppCompatActivity {
     }
 
     private void showMessageDetail(SmsMessage message) {
-        StringBuilder body = new StringBuilder();
-        body.append("Message:\n").append(message.getMessageText()).append("\n\n");
-        body.append("Status: ").append(message.getStatus()).append("\n");
-        body.append("Target: ").append(message.getTargetGroupName()).append("\n");
-        body.append("Recipients: ").append(message.getRecipientCount()).append("\n\n");
-        if (message.getResponse() != null && !message.getResponse().isEmpty()) {
-            body.append("Gateway response:\n").append(message.getResponse());
-        } else {
-            body.append("No gateway response recorded.");
-        }
+        executor.execute(() -> {
+            final List<SmsRecipient> recipients = smsRepo.getRecipients(message.getId());
+            final int sent = smsRepo.getRecipientSentCount(message.getId());
+            final int failed = smsRepo.getRecipientFailedCount(message.getId());
 
-        new AlertDialog.Builder(this)
-                .setTitle("Message detail")
-                .setMessage(body.toString())
-                .setPositiveButton(getString(R.string.dialog_positive_ok), null)
-                .show();
+            StringBuilder body = new StringBuilder();
+            body.append("Message:\n").append(message.getMessageText()).append("\n\n");
+            body.append("Campaign status: ").append(message.getStatus()).append("\n");
+            body.append("Target: ").append(message.getTargetGroupName()).append("\n");
+            body.append("Recipients: ").append(message.getRecipientCount()).append("\n");
+            body.append("Sent: ").append(sent).append("    Failed: ").append(failed).append("\n\n");
+
+            if (recipients == null || recipients.isEmpty()) {
+                body.append("No individual recipient results are available for this campaign.");
+            } else {
+                body.append("RECIPIENT RESULTS\n");
+                for (SmsRecipient recipient : recipients) {
+                    body.append("\n").append(recipient.getContactName())
+                            .append(" — ").append(recipient.getPhoneNumber()).append("\n")
+                            .append("Result: ").append(recipient.getStatus());
+                    if (recipient.getFailureReason() != null
+                            && !recipient.getFailureReason().trim().isEmpty()) {
+                        body.append("\nReason: ").append(recipient.getFailureReason());
+                    }
+                    if (recipient.getGatewayMessageId() != null
+                            && !recipient.getGatewayMessageId().trim().isEmpty()) {
+                        body.append("\nGateway ID: ").append(recipient.getGatewayMessageId());
+                    }
+                    body.append("\n");
+                }
+            }
+
+            if (message.getResponse() != null && !message.getResponse().isEmpty()) {
+                body.append("\nGateway response:\n").append(message.getResponse());
+            }
+
+            runOnUiThread(() -> new AlertDialog.Builder(this)
+                    .setTitle("Message detail")
+                    .setMessage(body.toString())
+                    .setPositiveButton(getString(R.string.dialog_positive_ok), null)
+                    .show());
+        });
     }
 
     @Override
