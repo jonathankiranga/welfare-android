@@ -81,7 +81,7 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.GroupViewHol
     @Override
     public void onBindViewHolder(@NonNull GroupViewHolder holder, int position) {
         GroupWithCount group = groups.get(position);
-        holder.bind(group);
+        holder.bind(group, archivedMode);
 
         holder.itemView.setOnClickListener(v -> {
             if (clickListener != null) clickListener.onGroupClick(group);
@@ -113,7 +113,7 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.GroupViewHol
             tvAction = itemView.findViewById(R.id.tvGroupAction);
         }
 
-        void bind(GroupWithCount group) {
+        void bind(GroupWithCount group, boolean archivedMode) {
             tvName.setText(group.getName());
             tvDescription.setText(group.getDescription());
             tvCount.setText(itemView.getContext().getString(R.string.contacts_suffix, group.getContactCount()));
