@@ -42,6 +42,7 @@ public class GroupDetailActivity extends AppCompatActivity {
 
     private GroupRepository groupRepo;
     private ContactAdapter contactAdapter;
+    private boolean showingArchivedContacts = false;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @Override
@@ -63,12 +64,23 @@ public class GroupDetailActivity extends AppCompatActivity {
         rvContacts = findViewById(R.id.rvContacts);
         tvEmptyState = findViewById(R.id.tvEmptyState);
 
-        contactAdapter = new ContactAdapter(contact -> confirmDeleteContact(contact.getId()));
+        contactAdapter = new ContactAdapter(contact -> {
+            if (showingArchivedContacts) confirmRestoreContact(contact.getId());
+            else confirmArchiveContact(contact.getId());
+        });
+        contactAdapter.setArchivedMode(false);
         rvContacts.setLayoutManager(new LinearLayoutManager(this));
         rvContacts.setAdapter(contactAdapter);
 
         FloatingActionButton fabAddContact = findViewById(R.id.fabAddContact);
         fabAddContact.setOnClickListener(v -> promptAddContactMenu());
+        findViewById(R.id.tvArchivedContacts).setOnClickListener(v -> {
+            showingArchivedContacts = !showingArchivedContacts;
+            contactAdapter.setArchivedMode(showingArchivedContacts);
+            ((TextView) v).setText(showingArchivedContacts ? "Back to active contacts" : "View archived contacts");
+            fabAddContact.setEnabled(!showingArchivedContacts);
+            loadGroupAndContacts();
+        });
 
         loadGroupAndContacts();
     }
@@ -76,7 +88,9 @@ public class GroupDetailActivity extends AppCompatActivity {
     private void loadGroupAndContacts() {
         executor.execute(() -> {
             final Group group = groupRepo.getGroupById(groupId);
-            final List<Contact> contacts = groupRepo.getContactsByGroup(groupId);
+            final List<Contact> contacts = showingArchivedContacts
+                    ? groupRepo.getArchivedContactsByGroup(groupId)
+                    : groupRepo.getContactsByGroup(groupId);
             runOnUiThread(() -> {
                 if (group != null) {
                     tvGroupTitle.setText(group.getName());
@@ -224,11 +238,24 @@ public class GroupDetailActivity extends AppCompatActivity {
         });
     }
 
-    private void confirmDeleteContact(long contactId) {
+    private void confirmArchiveContact(long contactId) {
         new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dialog_remove_contact))
-                .setPositiveButton(getString(R.string.dialog_positive_remove), (dialog, which) -> executor.execute(() -> {
-                    groupRepo.deleteContact(contactId);
+                .setTitle("Archive contact")
+                .setMessage("This contact will be kept in Archived Contacts and excluded from SMS recipient selection.")
+                .setPositiveButton("Archive", (dialog, which) -> executor.execute(() -> {
+                    groupRepo.archiveContact(contactId);
+                    loadGroupAndContacts();
+                }))
+                .setNegativeButton(getString(R.string.dialog_negative_cancel), null)
+                .show();
+    }
+
+    private void confirmRestoreContact(long contactId) {
+        new AlertDialog.Builder(this)
+                .setTitle("Restore contact")
+                .setMessage("Restore this contact to the active group?")
+                .setPositiveButton("Restore", (dialog, which) -> executor.execute(() -> {
+                    groupRepo.restoreContact(contactId);
                     loadGroupAndContacts();
                 }))
                 .setNegativeButton(getString(R.string.dialog_negative_cancel), null)

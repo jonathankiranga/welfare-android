@@ -1,7 +1,6 @@
 package com.smarternow.bulkmessaging.database;
 
 import androidx.room.Dao;
-import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.Query;
 import androidx.room.Update;
@@ -22,17 +21,14 @@ public interface ContactDao {
     @Update
     void update(Contact contact);
 
-    @Delete
-    void delete(Contact contact);
-
-    @Query("DELETE FROM contacts WHERE id = :contactId")
-    void deleteById(long contactId);
-
-    @Query("SELECT * FROM contacts WHERE groupId = :groupId AND archived = 0 ORDER BY name ASC")
+    @Query("SELECT c.* FROM contacts c INNER JOIN groups g ON g.id = c.groupId WHERE c.groupId = :groupId AND c.archived = 0 AND g.archived = 0 ORDER BY c.name ASC")
     List<Contact> getContactsByGroup(long groupId);
 
-    @Query("SELECT * FROM contacts WHERE archived = 0 ORDER BY name ASC")
+    @Query("SELECT c.* FROM contacts c INNER JOIN groups g ON g.id = c.groupId WHERE c.archived = 0 AND g.archived = 0 ORDER BY c.name ASC")
     List<Contact> getAllContacts();
+
+    @Query("SELECT * FROM contacts WHERE groupId = :groupId AND archived = 1 ORDER BY name ASC")
+    List<Contact> getArchivedContactsByGroup(long groupId);
 
     @Query("SELECT * FROM contacts ORDER BY name ASC")
     List<Contact> getAllContactsIncludingArchived();
@@ -49,6 +45,4 @@ public interface ContactDao {
     @Query("SELECT COUNT(*) FROM contacts WHERE groupId = :groupId AND archived = 0")
     int getContactCountByGroup(long groupId);
 
-    @Query("DELETE FROM contacts WHERE groupId = :groupId")
-    void deleteContactsByGroup(long groupId);
 }

@@ -32,6 +32,17 @@
                 android:text="@string/manage_groups_subtitle"
                 android:textColor="#B3E5FC"
                 android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvArchivedGroups"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="View archived groups"
+                android:textColor="@color/white"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView

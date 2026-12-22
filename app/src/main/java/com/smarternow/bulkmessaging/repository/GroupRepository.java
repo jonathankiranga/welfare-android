@@ -31,12 +31,21 @@ public class GroupRepository {
         if (group != null) {
             group.setName(name);
             group.setDescription(description);
+            group.setUpdatedAt(System.currentTimeMillis());
             db.groupDao().update(group);
         }
     }
 
-    public void deleteGroup(long groupId) {
-        db.groupDao().deleteById(groupId);
+    public void archiveGroup(long groupId) {
+        db.groupDao().setArchived(groupId, true, System.currentTimeMillis());
+    }
+
+    public void restoreGroup(long groupId) {
+        db.groupDao().setArchived(groupId, false, System.currentTimeMillis());
+    }
+
+    public List<Group> getArchivedGroups() {
+        return db.groupDao().getArchivedGroups();
     }
 
     public List<Group> getAllGroups() {
@@ -45,6 +54,10 @@ public class GroupRepository {
 
     public List<GroupWithCount> getGroupsWithContactCount() {
         return db.groupDao().getGroupsWithContactCount();
+    }
+
+    public List<GroupWithCount> getArchivedGroupsWithContactCount() {
+        return db.groupDao().getArchivedGroupsWithContactCount();
     }
 
     public Group getGroupById(long groupId) {
@@ -84,11 +97,15 @@ public class GroupRepository {
         return db.groupDao().getGroupCount();
     }
 
-    public void deleteContact(long contactId) {
-        db.contactDao().deleteById(contactId);
+    public void archiveContact(long contactId) {
+        db.contactDao().setArchived(contactId, true, System.currentTimeMillis());
     }
 
-    public void deleteAllContactsInGroup(long groupId) {
-        db.contactDao().deleteContactsByGroup(groupId);
+    public void restoreContact(long contactId) {
+        db.contactDao().setArchived(contactId, false, System.currentTimeMillis());
+    }
+
+    public List<Contact> getArchivedContactsByGroup(long groupId) {
+        return db.contactDao().getArchivedContactsByGroup(groupId);
     }
 }

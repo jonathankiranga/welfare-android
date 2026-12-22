@@ -6,7 +6,7 @@ Bulk SMS Android app that composes messages for specific groups or ALL contacts 
 
 - **Splash screen with auto-pick validation** — before the dashboard opens, the app picks the oldest PENDING message, validates it (length, spam phrases, unresolved placeholders), marks it SENT or REJECTED, and only then navigates home.
 - **Dashboard / home page** — live stats: total contacts, total groups, pending queue, total sent, plus quick cards for Compose, Groups, History and Settings.
-- **Groups & contacts** — create/rename/delete groups, add contacts one by one or paste many rows at once. Kenyan numbers are normalised to `+254…` automatically.
+- **Groups & contacts** — create and rename groups; archive and restore groups and contacts without permanently deleting records; add contacts one by one or paste many rows at once. Kenyan numbers are normalised to `+254…` automatically.
 - **Compose & send** — target ALL contacts or a specific group. Live 160-char counter and inline validation. Send now (through Africa's Talking) or queue as PENDING for the next splash auto-pick.
 - **Message history** — every record with status, target, recipient count and the raw gateway response.
 - **Settings** — Africa's Talking username, API key and Sender ID, plus sandbox/production toggle.

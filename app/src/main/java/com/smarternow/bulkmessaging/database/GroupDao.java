@@ -1,12 +1,10 @@
 package com.smarternow.bulkmessaging.database;
 
 import androidx.room.Dao;
-import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.Query;
 import androidx.room.Update;
 
-import com.smarternow.bulkmessaging.model.Contact;
 import com.smarternow.bulkmessaging.model.Group;
 import com.smarternow.bulkmessaging.model.GroupWithCount;
 
@@ -24,17 +22,25 @@ public interface GroupDao {
     @Update
     void update(Group group);
 
-    @Delete
-    void delete(Group group);
-
-    @Query("DELETE FROM groups WHERE id = :groupId")
-    void deleteById(long groupId);
-
     @Query("SELECT * FROM groups WHERE archived = 0 ORDER BY name ASC")
     List<Group> getAllGroups();
 
     @Query("SELECT * FROM groups WHERE archived = 0 ORDER BY name ASC")
     List<Group> getAllActiveGroups();
+
+    @Query("SELECT * FROM groups WHERE archived = 1 ORDER BY name ASC")
+    List<Group> getArchivedGroups();
+
+    @Query("""
+            SELECT g.id AS id, g.name AS name, g.description AS description,
+                   COUNT(c.id) AS contactCount
+            FROM groups g
+            LEFT JOIN contacts c ON c.groupId = g.id AND c.archived = 0
+            WHERE g.archived = 1
+            GROUP BY g.id
+            ORDER BY g.name ASC
+            """)
+    List<GroupWithCount> getArchivedGroupsWithContactCount();
 
     @Query("SELECT * FROM groups ORDER BY name ASC")
     List<Group> getAllGroupsIncludingArchived();
@@ -65,12 +71,12 @@ public interface GroupDao {
     @Query("SELECT COUNT(*) FROM groups WHERE archived = 0")
     int getActiveGroupCount();
 
-    @Query("SELECT COUNT(*) FROM contacts WHERE archived = 0")
+    @Query("SELECT COUNT(*) FROM contacts c INNER JOIN groups g ON g.id = c.groupId WHERE c.archived = 0 AND g.archived = 0")
     int getActiveContactCount();
 
-    @Query("SELECT COUNT(*) FROM groups")
+    @Query("SELECT COUNT(*) FROM groups WHERE archived = 0")
     int getGroupCount();
 
-    @Query("SELECT COUNT(*) FROM contacts")
+    @Query("SELECT COUNT(*) FROM contacts c INNER JOIN groups g ON g.id = c.groupId WHERE c.archived = 0 AND g.archived = 0")
     int getTotalContacts();
 }

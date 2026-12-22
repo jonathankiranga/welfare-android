@@ -28,6 +28,7 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.GroupViewHol
     private final List<GroupWithCount> groups = new ArrayList<>();
     private OnGroupClickListener clickListener;
     private OnGroupLongClickListener longClickListener;
+    private boolean archivedMode = false;
 
     public void setOnGroupClickListener(OnGroupClickListener listener) {
         this.clickListener = listener;
@@ -35,6 +36,11 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.GroupViewHol
 
     public void setOnGroupLongClickListener(OnGroupLongClickListener listener) {
         this.longClickListener = listener;
+    }
+
+    public void setArchivedMode(boolean archivedMode) {
+        this.archivedMode = archivedMode;
+        notifyDataSetChanged();
     }
 
     public void submitGroups(List<GroupWithCount> newGroups) {
@@ -75,7 +81,7 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.GroupViewHol
     @Override
     public void onBindViewHolder(@NonNull GroupViewHolder holder, int position) {
         GroupWithCount group = groups.get(position);
-        holder.bind(group);
+        holder.bind(group, archivedMode);
 
         holder.itemView.setOnClickListener(v -> {
             if (clickListener != null) clickListener.onGroupClick(group);
@@ -97,18 +103,21 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.GroupViewHol
         private final TextView tvName;
         private final TextView tvDescription;
         private final TextView tvCount;
+        private final TextView tvAction;
 
         GroupViewHolder(@NonNull View itemView) {
             super(itemView);
             tvName = itemView.findViewById(R.id.tvGroupName);
             tvDescription = itemView.findViewById(R.id.tvGroupDescription);
             tvCount = itemView.findViewById(R.id.tvGroupCount);
+            tvAction = itemView.findViewById(R.id.tvGroupAction);
         }
 
-        void bind(GroupWithCount group) {
+        void bind(GroupWithCount group, boolean archivedMode) {
             tvName.setText(group.getName());
             tvDescription.setText(group.getDescription());
             tvCount.setText(itemView.getContext().getString(R.string.contacts_suffix, group.getContactCount()));
+            tvAction.setText(archivedMode ? "Tap to restore · long-press for actions" : "Long-press for actions");
         }
     }
 }
