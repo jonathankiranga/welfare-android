@@ -22,9 +22,15 @@ public class ContactAdapter extends RecyclerView.Adapter<ContactAdapter.ContactV
 
     private final List<Contact> contacts = new ArrayList<>();
     private final OnContactClickListener listener;
+    private boolean archivedMode = false;
 
     public ContactAdapter(OnContactClickListener listener) {
         this.listener = listener;
+    }
+
+    public void setArchivedMode(boolean archivedMode) {
+        this.archivedMode = archivedMode;
+        notifyDataSetChanged();
     }
 
     public void submitContacts(List<Contact> newContacts) {
@@ -44,7 +50,7 @@ public class ContactAdapter extends RecyclerView.Adapter<ContactAdapter.ContactV
     @Override
     public void onBindViewHolder(@NonNull ContactViewHolder holder, int position) {
         Contact contact = contacts.get(position);
-        holder.bind(contact);
+        holder.bind(contact, archivedMode);
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onContactClick(contact);
         });
@@ -59,16 +65,19 @@ public class ContactAdapter extends RecyclerView.Adapter<ContactAdapter.ContactV
 
         private final TextView tvName;
         private final TextView tvPhone;
+        private final TextView tvAction;
 
         ContactViewHolder(@NonNull View itemView) {
             super(itemView);
             tvName = itemView.findViewById(R.id.tvContactName);
             tvPhone = itemView.findViewById(R.id.tvContactPhone);
+            tvAction = itemView.findViewById(R.id.tvContactAction);
         }
 
-        void bind(Contact contact) {
+        void bind(Contact contact, boolean archivedMode) {
             tvName.setText(contact.getName());
             tvPhone.setText(contact.getPhoneNumber());
+            tvAction.setText(archivedMode ? "Tap to restore" : "Tap to archive");
         }
     }
 }
