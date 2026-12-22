@@ -35,8 +35,16 @@ public class GroupRepository {
         }
     }
 
-    public void deleteGroup(long groupId) {
-        db.groupDao().deleteById(groupId);
+    public void archiveGroup(long groupId) {
+        db.groupDao().setArchived(groupId, true, System.currentTimeMillis());
+    }
+
+    public void restoreGroup(long groupId) {
+        db.groupDao().setArchived(groupId, false, System.currentTimeMillis());
+    }
+
+    public List<Group> getArchivedGroups() {
+        return db.groupDao().getArchivedGroups();
     }
 
     public List<Group> getAllGroups() {
@@ -84,11 +92,15 @@ public class GroupRepository {
         return db.groupDao().getGroupCount();
     }
 
-    public void deleteContact(long contactId) {
-        db.contactDao().deleteById(contactId);
+    public void archiveContact(long contactId) {
+        db.contactDao().setArchived(contactId, true, System.currentTimeMillis());
     }
 
-    public void deleteAllContactsInGroup(long groupId) {
-        db.contactDao().deleteContactsByGroup(groupId);
+    public void restoreContact(long contactId) {
+        db.contactDao().setArchived(contactId, false, System.currentTimeMillis());
+    }
+
+    public List<Contact> getArchivedContactsByGroup(long groupId) {
+        return db.contactDao().getArchivedContactsByGroup(groupId);
     }
 }
