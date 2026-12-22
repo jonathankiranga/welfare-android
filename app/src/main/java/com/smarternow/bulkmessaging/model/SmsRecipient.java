@@ -4,6 +4,7 @@ import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
+import androidx.room.Ignore;
 
 @Entity(tableName = "sms_recipients",
         foreignKeys = @ForeignKey(entity = SmsMessage.class, parentColumns = "id",
@@ -25,12 +26,25 @@ public class SmsRecipient {
     private String failureReason;
     private long updatedAt;
 
+    @Ignore
     public SmsRecipient(long campaignId, String contactName, String phoneNumber) {
+        this(0, campaignId, contactName, phoneNumber, STATUS_PENDING,
+                null, 0, null, System.currentTimeMillis());
+    }
+
+    // Full constructor used by Room when reading persisted recipient rows.
+    public SmsRecipient(long id, long campaignId, String contactName, String phoneNumber,
+                        String status, String gatewayMessageId, int gatewayStatusCode,
+                        String failureReason, long updatedAt) {
+        this.id = id;
         this.campaignId = campaignId;
         this.contactName = contactName;
         this.phoneNumber = phoneNumber;
-        this.status = STATUS_PENDING;
-        this.updatedAt = System.currentTimeMillis();
+        this.status = status;
+        this.gatewayMessageId = gatewayMessageId;
+        this.gatewayStatusCode = gatewayStatusCode;
+        this.failureReason = failureReason;
+        this.updatedAt = updatedAt;
     }
 
     public long getId() { return id; }
