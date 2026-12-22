@@ -32,6 +32,17 @@ public interface GroupDao {
     @Query("SELECT * FROM groups WHERE archived = 1 ORDER BY name ASC")
     List<Group> getArchivedGroups();
 
+    @Query("""
+            SELECT g.id AS id, g.name AS name, g.description AS description,
+                   COUNT(c.id) AS contactCount
+            FROM groups g
+            LEFT JOIN contacts c ON c.groupId = g.id AND c.archived = 0
+            WHERE g.archived = 1
+            GROUP BY g.id
+            ORDER BY g.name ASC
+            """)
+    List<GroupWithCount> getArchivedGroupsWithContactCount();
+
     @Query("SELECT * FROM groups ORDER BY name ASC")
     List<Group> getAllGroupsIncludingArchived();
 
