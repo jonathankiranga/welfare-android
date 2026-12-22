@@ -76,6 +76,7 @@ public class GroupDetailActivity extends AppCompatActivity {
         fabAddContact.setOnClickListener(v -> promptAddContactMenu());
         findViewById(R.id.tvArchivedContacts).setOnClickListener(v -> {
             showingArchivedContacts = !showingArchivedContacts;
+            contactAdapter.setArchivedMode(showingArchivedContacts);
             ((TextView) v).setText(showingArchivedContacts ? "Back to active contacts" : "View archived contacts");
             fabAddContact.setEnabled(!showingArchivedContacts);
             loadGroupAndContacts();
