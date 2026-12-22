@@ -255,7 +255,10 @@ public class SplashActivity extends AppCompatActivity {
 
                 final long msgId = message.getId();
                 // Save the recipient snapshot for queued campaigns as well.
-                repo.createRecipientRecords(msgId, contacts);
+                // Do not duplicate rows if this queued campaign is retried.
+                if (repo.getRecipients(msgId).isEmpty()) {
+                    repo.createRecipientRecords(msgId, contacts);
+                }
                 service.sendBulkSms(apiKey, username, senderId, numbers,
                         message.getMessageText(), new AfricaTalkingService.SmsCallback() {
                             @Override
