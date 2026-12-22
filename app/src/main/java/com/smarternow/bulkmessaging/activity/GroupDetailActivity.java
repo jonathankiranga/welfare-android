@@ -121,16 +121,17 @@ public class GroupDetailActivity extends AppCompatActivity {
         layout.addView(etName);
         layout.addView(etPhone);
 
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dialog_new_contact))
-                .setView(layout)
-                .setPositiveButton(getString(R.string.common_add), (dialog, which) -> {
-                    String name = etName.getText().toString().trim();
-                    String phone = etPhone.getText().toString().trim();
-                    saveSingleContact(name, phone);
-                })
-                .setNegativeButton(getString(R.string.dialog_negative_cancel), null)
-                .show();
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_new_contact)).setView(layout)
+                .setPositiveButton(getString(R.string.common_add), null)
+                .setNegativeButton(getString(R.string.dialog_negative_cancel), null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String name = etName.getText().toString().trim(), phone = etPhone.getText().toString().trim();
+            if (name.isEmpty()) { etName.setError(getString(R.string.contact_name_required)); etName.requestFocus(); return; }
+            if (normalizePhone(phone) == null) { etPhone.setError(getString(R.string.invalid_phone)); etPhone.requestFocus(); return; }
+            dialog.dismiss(); saveSingleContact(name, phone);
+        }));
+        dialog.show();
     }
 
     private void saveSingleContact(String name, String phone) {
@@ -162,13 +163,31 @@ public class GroupDetailActivity extends AppCompatActivity {
         layout.setPadding(padding, padding / 2, padding, 0);
         layout.addView(etBulk);
 
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dialog_paste_contacts))
-                .setView(layout)
-                .setPositiveButton(getString(R.string.common_import), (dialog, which) ->
-                        importBulk(etBulk.getText().toString()))
-                .setNegativeButton(getString(R.string.dialog_negative_cancel), null)
-                .show();
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_paste_contacts)).setView(layout)
+                .setPositiveButton(getString(R.string.common_import), null)
+                .setNegativeButton(getString(R.string.dialog_negative_cancel), null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String pasted = etBulk.getText().toString();
+            if (!hasValidBulkRows(pasted)) {
+                etBulk.setError(getString(R.string.no_valid_rows) + " Correct the rows or cancel to leave.");
+                etBulk.requestFocus(); return;
+            }
+            dialog.dismiss(); importBulk(pasted);
+        }));
+        dialog.show();
+    }
+
+    private boolean hasValidBulkRows(String text) {
+        if (text == null || text.trim().isEmpty()) return false;
+        for (String line : text.split("\n")) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) continue;
+            String[] parts = trimmed.split("[,;]");
+            if (parts.length >= 2 && !parts[0].trim().isEmpty()
+                    && normalizePhone(parts[parts.length - 1].trim()) != null) return true;
+        }
+        return false;
     }
 
     private void importBulk(String text) {

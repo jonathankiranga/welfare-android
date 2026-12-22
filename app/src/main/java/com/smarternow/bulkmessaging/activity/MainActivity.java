@@ -124,8 +124,12 @@ public class MainActivity extends AppCompatActivity {
                 btnSyncNow.setText(getString(R.string.sync_now));
                 new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
                         .setTitle(getString(R.string.dialog_connection_failed))
-                        .setMessage(getString(R.string.sync_failed, err))
-                        .setPositiveButton(getString(R.string.dialog_positive_ok), null).show();
+                        .setMessage(getString(R.string.sync_failed, err)
+                                + "\n\nYour local data remains available. Retry sync, update the PWA connection, or close this message.")
+                        .setPositiveButton("Retry sync", (dialog, which) -> doSyncNow())
+                        .setNeutralButton("Settings", (dialog, which) ->
+                                startActivity(new Intent(MainActivity.this, SettingsActivity.class)))
+                        .setNegativeButton("Close", null).show();
             }
         });
     }

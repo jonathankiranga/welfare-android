@@ -88,45 +88,42 @@ public class GroupActivity extends AppCompatActivity {
         layout.addView(etName);
         layout.addView(etDesc);
 
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dialog_new_group))
-                .setView(layout)
-                .setPositiveButton(getString(R.string.common_create), (dialog, which) -> {
-                    String name = etName.getText().toString().trim();
-                    if (name.isEmpty()) {
-                        Toast.makeText(this, getString(R.string.group_name_required), Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    executor.execute(() -> {
-                        groupRepo.createGroup(name, etDesc.getText().toString().trim());
-                        loadGroups();
-                    });
-                })
-                .setNegativeButton(getString(R.string.dialog_negative_cancel), null)
-                .show();
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_new_group)).setView(layout)
+                .setPositiveButton(getString(R.string.common_create), null)
+                .setNegativeButton(getString(R.string.dialog_negative_cancel), null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String name = etName.getText().toString().trim();
+            if (name.isEmpty()) { etName.setError(getString(R.string.group_name_required)); etName.requestFocus(); return; }
+            String description = etDesc.getText().toString().trim();
+            dialog.dismiss();
+            executor.execute(() -> {
+                try { groupRepo.createGroup(name, description); loadGroups(); }
+                catch (RuntimeException e) { runOnUiThread(() -> Toast.makeText(this, "Could not create group: " + e.getMessage(), Toast.LENGTH_LONG).show()); }
+            });
+        }));
+        dialog.show();
     }
 
     private void promptRename(long groupId) {
         EditText etName = new EditText(this);
         etName.setText(groupAdapter.getGroupName(groupId));
 
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dialog_rename_group))
-                .setView(etName)
-                .setPositiveButton(getString(R.string.common_save), (dialog, which) -> {
-                    String name = etName.getText().toString().trim();
-                    if (name.isEmpty()) {
-                        Toast.makeText(this, getString(R.string.name_empty), Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    executor.execute(() -> {
-                        groupRepo.updateGroup(groupId, name,
-                                groupAdapter.getGroupDescription(groupId));
-                        loadGroups();
-                    });
-                })
-                .setNegativeButton(getString(R.string.dialog_negative_cancel), null)
-                .show();
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_rename_group)).setView(etName)
+                .setPositiveButton(getString(R.string.common_save), null)
+                .setNegativeButton(getString(R.string.dialog_negative_cancel), null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String name = etName.getText().toString().trim();
+            if (name.isEmpty()) { etName.setError(getString(R.string.name_empty)); etName.requestFocus(); return; }
+            String description = groupAdapter.getGroupDescription(groupId);
+            dialog.dismiss();
+            executor.execute(() -> {
+                try { groupRepo.updateGroup(groupId, name, description); loadGroups(); }
+                catch (RuntimeException e) { runOnUiThread(() -> Toast.makeText(this, "Could not rename group: " + e.getMessage(), Toast.LENGTH_LONG).show()); }
+            });
+        }));
+        dialog.show();
     }
 
     private void confirmDelete(long groupId) {
