@@ -21,7 +21,7 @@ public interface ContactDao {
     @Update
     void update(Contact contact);
 
-    @Query("SELECT * FROM contacts c INNER JOIN groups g ON g.id = c.groupId WHERE c.groupId = :groupId AND c.archived = 0 AND g.archived = 0 ORDER BY c.name ASC")
+    @Query("SELECT c.* FROM contacts c ON g.id = c.groupId WHERE c.groupId = :groupId AND c.archived = 0 AND g.archived = 0 ORDER BY c.name ASC")
     List<Contact> getContactsByGroup(long groupId);
 
     @Query("SELECT * FROM contacts c INNER JOIN groups g ON g.id = c.groupId WHERE c.archived = 0 AND g.archived = 0 ORDER BY c.name ASC")
