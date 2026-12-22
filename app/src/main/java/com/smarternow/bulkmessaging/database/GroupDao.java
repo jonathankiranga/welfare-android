@@ -1,7 +1,6 @@
 package com.smarternow.bulkmessaging.database;
 
 import androidx.room.Dao;
-import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.Query;
 import androidx.room.Update;
@@ -24,17 +23,14 @@ public interface GroupDao {
     @Update
     void update(Group group);
 
-    @Delete
-    void delete(Group group);
-
-    @Query("DELETE FROM groups WHERE id = :groupId")
-    void deleteById(long groupId);
-
     @Query("SELECT * FROM groups WHERE archived = 0 ORDER BY name ASC")
     List<Group> getAllGroups();
 
     @Query("SELECT * FROM groups WHERE archived = 0 ORDER BY name ASC")
     List<Group> getAllActiveGroups();
+
+    @Query("SELECT * FROM groups WHERE archived = 1 ORDER BY name ASC")
+    List<Group> getArchivedGroups();
 
     @Query("SELECT * FROM groups ORDER BY name ASC")
     List<Group> getAllGroupsIncludingArchived();
