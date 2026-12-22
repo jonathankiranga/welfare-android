@@ -207,8 +207,10 @@ public class SettingsActivity extends AppCompatActivity {
                 btnSyncNow.setText(getString(R.string.sync_now));
                 new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
                         .setTitle(getString(R.string.dialog_connection_failed))
-                        .setMessage(getString(R.string.sync_failed, err))
-                        .setPositiveButton(getString(R.string.dialog_positive_ok), null).show();
+                        .setMessage(getString(R.string.sync_failed, err)
+                                + "\n\nYour local data is unchanged. You can retry the download or close this message.")
+                        .setPositiveButton("Retry sync", (dialog, which) -> doSyncNow())
+                        .setNegativeButton("Close", null).show();
             }
         });
     }
@@ -230,8 +232,10 @@ public class SettingsActivity extends AppCompatActivity {
                 btnPushToPwa.setText(getString(R.string.push_to_pwa));
                 new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
                         .setTitle(getString(R.string.dialog_connection_failed))
-                        .setMessage(getString(R.string.push_failed, err))
-                        .setPositiveButton(getString(R.string.dialog_positive_ok), null).show();
+                        .setMessage(getString(R.string.push_failed, err)
+                                + "\n\nYour local data is unchanged. You can retry sending the changes to the PWA or close this message.")
+                        .setPositiveButton("Retry push", (dialog, which) -> doPushToPwa())
+                        .setNegativeButton("Close", null).show();
             }
         });
     }
