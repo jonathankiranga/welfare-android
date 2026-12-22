@@ -29,6 +29,7 @@ public class GroupActivity extends AppCompatActivity {
     private RecyclerView rvGroups;
     private GroupAdapter groupAdapter;
     private GroupRepository groupRepo;
+    private boolean showingArchived = false;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @Override
@@ -43,20 +44,34 @@ public class GroupActivity extends AppCompatActivity {
         rvGroups.setLayoutManager(new LinearLayoutManager(this));
         rvGroups.setAdapter(groupAdapter);
 
-        groupAdapter.setOnGroupClickListener(group -> startGroupDetail(group.getId()));
+        groupAdapter.setOnGroupClickListener(group -> {
+            if (showingArchived) confirmRestoreGroup(group.getId());
+            else startGroupDetail(group.getId());
+        });
 
         groupAdapter.setOnGroupLongClickListener(groupId -> {
+            String[] actions = showingArchived
+                    ? new String[]{"Restore group"}
+                    : new String[]{getString(R.string.action_rename), getString(R.string.action_add_edit_contacts), "Archive group"};
             new AlertDialog.Builder(this)
                     .setTitle(groupAdapter.getGroupName(groupId))
-                    .setItems(new String[]{getString(R.string.action_rename), getString(R.string.action_add_edit_contacts), getString(R.string.dialog_positive_delete)},
-                            (dialog, which) -> {
-                                switch (which) {
-                                    case 0: promptRename(groupId); break;
-                                    case 1: startGroupDetail(groupId); break;
-                                    case 2: confirmDelete(groupId); break;
-                                }
-                            })
-                    .show();
+                    .setItems(actions, (dialog, which) -> {
+                        if (showingArchived) confirmRestoreGroup(groupId);
+                        else {
+                            switch (which) {
+                                case 0: promptRename(groupId); break;
+                                case 1: startGroupDetail(groupId); break;
+                                case 2: confirmArchiveGroup(groupId); break;
+                            }
+                        }
+                    }).show();
+        });
+
+        findViewById(R.id.tvArchivedGroups).setOnClickListener(v -> {
+            showingArchived = !showingArchived;
+            ((android.widget.TextView) v).setText(showingArchived ? "Back to active groups" : "View archived groups");
+            findViewById(R.id.fabAddGroup).setEnabled(!showingArchived);
+            loadGroups();
         });
 
         FloatingActionButton fabAdd = findViewById(R.id.fabAddGroup);
@@ -67,7 +82,9 @@ public class GroupActivity extends AppCompatActivity {
 
     private void loadGroups() {
         executor.execute(() -> {
-            final List<GroupWithCount> groups = groupRepo.getGroupsWithContactCount();
+            final List<GroupWithCount> groups = showingArchived
+                    ? groupRepo.getArchivedGroupsWithContactCount()
+                    : groupRepo.getGroupsWithContactCount();
             runOnUiThread(() -> groupAdapter.submitGroups(groups));
         });
     }
@@ -126,12 +143,24 @@ public class GroupActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    private void confirmDelete(long groupId) {
+    private void confirmArchiveGroup(long groupId) {
         new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dialog_delete_group))
-                .setMessage(getString(R.string.dialog_delete_group_msg))
-                .setPositiveButton(getString(R.string.dialog_positive_delete), (dialog, which) -> executor.execute(() -> {
-                    groupRepo.deleteGroup(groupId);
+                .setTitle("Archive group")
+                .setMessage("This group and its contacts will be kept. The group will be excluded from active contact selection until restored.")
+                .setPositiveButton("Archive", (dialog, which) -> executor.execute(() -> {
+                    groupRepo.archiveGroup(groupId);
+                    loadGroups();
+                }))
+                .setNegativeButton(getString(R.string.dialog_negative_cancel), null)
+                .show();
+    }
+
+    private void confirmRestoreGroup(long groupId) {
+        new AlertDialog.Builder(this)
+                .setTitle("Restore group")
+                .setMessage("Restore this group and make its non-archived contacts available again?")
+                .setPositiveButton("Restore", (dialog, which) -> executor.execute(() -> {
+                    groupRepo.restoreGroup(groupId);
                     loadGroups();
                 }))
                 .setNegativeButton(getString(R.string.dialog_negative_cancel), null)
