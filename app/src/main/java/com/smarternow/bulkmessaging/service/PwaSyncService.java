@@ -26,9 +26,9 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 /**
- * PwaSyncService — bidirectional sync with Render MySQL (gateway01 TiDB).
- * PWA is source of truth, Android is single APK lock. Supports insert/update/archive via remoteId.
- * Reads from /api/contacts.json?since= and pushes via /api/contacts/upsert|archive.
+ * PwaSyncService — local-first contact backup and initial contact import.
+ * Android remains usable offline; sync carries active and archived records by remoteId.
+ * Reads from /api/contacts.json?since= and pushes via /api/contacts/upsert.
  */
 public class PwaSyncService {
 
@@ -143,10 +143,6 @@ public class PwaSyncService {
             try{
                 AppDatabase db=AppDatabase.getInstance(ctx);
                 java.util.List<Group> groups=db.groupDao().getAllGroupsIncludingArchived();
-                java.util.List<Contact> contacts=db.contactDao().getAllContacts();
-                // contacts includes archived? getAllContacts filters archived=0, so need including
-                // For push we want all including archived to sync archive state
-                // Workaround: query all via new dao method if exists else use all
                 JSONObject payload=new JSONObject();
                 JSONArray jGroups=new JSONArray();
                 for(Group g: groups){
@@ -157,7 +153,6 @@ public class PwaSyncService {
                 }
                 JSONArray jContacts=new JSONArray();
                 java.util.List<Contact> all = db.contactDao().getAllContactsIncludingArchived();
-                // Also include archived by querying separately if needed - for now push active only; archive via separate endpoint
                 for(Contact c: all){
                     JSONObject jo=new JSONObject();
                     jo.put("remoteId", c.getRemoteId()); jo.put("name", c.getName());
