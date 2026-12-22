@@ -98,6 +98,9 @@ public class MessageHistoryAdapter extends RecyclerView.Adapter<MessageHistoryAd
                 case SmsMessage.STATUS_FAILED:
                     bg = Color.parseColor("#B71C1C");
                     break;
+                case SmsMessage.STATUS_PARTIAL:
+                    bg = Color.parseColor("#E65100");
+                    break;
                 default:
                     bg = Color.parseColor("#F57F17");
                     break;
