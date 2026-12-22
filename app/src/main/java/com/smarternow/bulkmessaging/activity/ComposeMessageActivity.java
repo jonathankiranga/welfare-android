@@ -324,8 +324,12 @@ public class ComposeMessageActivity extends AppCompatActivity {
                 }
                 int statusCode = item.optInt("statusCode", -1);
                 String gatewayStatus = item.optString("status", "");
-                boolean sent = statusCode == 101
-                        || "success".equalsIgnoreCase(gatewayStatus.trim());
+                // 100 = processed, 101 = sent, 102 = queued.
+                // These are accepted submissions; 4xx/5xx are failures.
+                boolean sent = (statusCode >= 100 && statusCode < 400)
+                        || "success".equalsIgnoreCase(gatewayStatus.trim())
+                        || "queued".equalsIgnoreCase(gatewayStatus.trim())
+                        || "processed".equalsIgnoreCase(gatewayStatus.trim());
                 String reason = sent ? null : gatewayStatus;
                 if (!sent && (reason == null || reason.trim().isEmpty())) {
                     reason = "Africa's Talking did not accept this recipient (status code "
@@ -348,18 +352,6 @@ public class ComposeMessageActivity extends AppCompatActivity {
         return groupRepo.getContactsByGroup(targetGroupId);
     }
 
-    private int parseSentCount(JSONObject response) {
-        try {
-            JSONObject data = response.optJSONObject("SMSMessageData");
-            if (data == null) return 0;
-            // "Recipients" under SMSMessageData is a JSONArray, not a JSONObject.
-            JSONArray arr = data.optJSONArray("Recipients");
-            if (arr == null) return 0;
-            return arr.length();
-        } catch (Exception e) {
-            return 0;
-        }
-    }
 
     @Override
     protected void onDestroy() {
