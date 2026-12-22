@@ -44,6 +44,16 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvGroupAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Long-press for actions"
+            android:textColor="@color/accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/tvGroupCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
