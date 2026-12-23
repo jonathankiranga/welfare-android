@@ -53,6 +53,10 @@ public class SettingsActivity extends AppCompatActivity {
         etOtp = findViewById(R.id.etOtp);
         swSandbox = findViewById(R.id.swSandbox);
         swAutoSend = findViewById(R.id.swAutoSend);
+        // MaterialSwitch inherits SwitchCompat; explicitly disable its optional ON/OFF
+        // thumb labels before the first measure/layout pass on affected Android 15 devices.
+        swSandbox.setShowText(false);
+        swAutoSend.setShowText(false);
         btnSave = findViewById(R.id.btnSaveSettings);
         btnTest = findViewById(R.id.btnTestConnection);
         btnEdit = findViewById(R.id.btnEditSettings);
