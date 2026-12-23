@@ -105,7 +105,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:text="@string/settings_sandbox"
-            android:showText="false"
+            android:textOn="ON"
+            android:textOff="OFF"
+            app:showText="false"
             android:textColor="@color/text_primary" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
@@ -114,7 +116,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/settings_autocontinue"
-            android:showText="false"
+            android:textOn="ON"
+            android:textOff="OFF"
+            app:showText="false"
             android:textColor="@color/text_primary" />
 
         <com.google.android.material.button.MaterialButton
