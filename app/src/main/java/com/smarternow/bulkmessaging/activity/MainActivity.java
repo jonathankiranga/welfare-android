@@ -1,5 +1,6 @@
 package com.smarternow.bulkmessaging.activity;
 
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -10,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
+import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -22,6 +24,7 @@ import com.smarternow.bulkmessaging.service.PwaSyncService;
 import com.smarternow.bulkmessaging.util.CrashReportManager;
 import com.smarternow.bulkmessaging.util.PrefsManager;
 
+import java.io.File;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -98,15 +101,29 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void emailCrashReport(String report) {
-        Intent email = new Intent(Intent.ACTION_SENDTO);
-        email.setData(Uri.parse("mailto:jonathankiranga@smarternowhosting.co.ke"));
-        email.putExtra(Intent.EXTRA_SUBJECT, "Smarternow Bulk Messaging crash report");
-        email.putExtra(Intent.EXTRA_TEXT, report);
+        File reportFile = new File(getFilesDir(), "pending-crash-report.txt");
         try {
+            Uri reportUri = FileProvider.getUriForFile(
+                    this, getPackageName() + ".crashreports", reportFile);
+
+            Intent email = new Intent(Intent.ACTION_SEND);
+            email.setType("text/plain");
+            email.putExtra(Intent.EXTRA_EMAIL,
+                    new String[]{"jonathankiranga@smarternowhosting.co.ke"});
+            email.putExtra(Intent.EXTRA_SUBJECT, "Smarternow Bulk Messaging crash report");
+            email.putExtra(Intent.EXTRA_TEXT, "The crash report is attached.\\n\\n"
+                    + "Please review the attached diagnostic report.");
+            email.putExtra(Intent.EXTRA_STREAM, reportUri);
+            email.setClipData(ClipData.newUri(getContentResolver(), "Crash report", reportUri));
+            email.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(email, "Email crash report"));
         } catch (android.content.ActivityNotFoundException e) {
             android.widget.Toast.makeText(this,
                     "No email application is available. The crash report remains saved on this device.",
+                    android.widget.Toast.LENGTH_LONG).show();
+        } catch (IllegalArgumentException e) {
+            android.widget.Toast.makeText(this,
+                    "The saved crash report could not be attached. It remains on this device.",
                     android.widget.Toast.LENGTH_LONG).show();
         }
     }
