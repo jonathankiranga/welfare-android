@@ -5,9 +5,8 @@ import android.content.ComponentCallbacks2;
 import android.os.Handler;
 import android.os.Looper;
 
-import androidx.room.Room;
-
 import com.smarternow.bulkmessaging.database.AppDatabase;
+import com.smarternow.bulkmessaging.util.CrashReportManager;
 
 /**
  * Minimal RAM Application: trims caches on low memory, single OkHttp
@@ -18,6 +17,9 @@ public class SmarternowApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        // Persist fatal crash details before Android's default handler terminates the process.
+        CrashReportManager.install(this);
+
         // Warm DB on background to avoid main-thread spike, then let GC reclaim
         new Thread(() -> {
             try {
@@ -34,12 +36,8 @@ public class SmarternowApp extends Application {
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-            // Hint GC, drop OkHttp idle connections
             System.gc();
-            new Handler(Looper.getMainLooper()).post(() -> {
-                // Allow system to reclaim bitmap caches
-                trimCache();
-            });
+            new Handler(Looper.getMainLooper()).post(this::trimCache);
         }
     }
 
@@ -52,7 +50,6 @@ public class SmarternowApp extends Application {
 
     private void trimCache() {
         try {
-            // Clear Glide/other caches if added later
             getCacheDir();
         } catch (Exception ignored) {}
     }
