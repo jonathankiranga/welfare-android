@@ -85,7 +85,7 @@ public class MainActivity extends AppCompatActivity {
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("The app recovered from a crash")
                 .setMessage("A crash report was saved on this device. You can email it to support.\n\n" + preview)
-                .setPositiveButton("Email crash report", (dialog, which) -> emailCrashReport(report))
+                .setPositiveButton("Email crash report", (dialog, which) -> emailCrashReport())
                 .setNegativeButton("Later", null)
                 .setNeutralButton("Clear report", (dialog, which) ->
                         new androidx.appcompat.app.AlertDialog.Builder(this)
@@ -100,7 +100,7 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void emailCrashReport(String report) {
+    private void emailCrashReport() {
         File reportFile = new File(getFilesDir(), "pending-crash-report.txt");
         try {
             Uri reportUri = FileProvider.getUriForFile(
@@ -111,7 +111,7 @@ public class MainActivity extends AppCompatActivity {
             email.putExtra(Intent.EXTRA_EMAIL,
                     new String[]{"jonathankiranga@smarternowhosting.co.ke"});
             email.putExtra(Intent.EXTRA_SUBJECT, "Smarternow Bulk Messaging crash report");
-            email.putExtra(Intent.EXTRA_TEXT, "The crash report is attached.\\n\\n"
+            email.putExtra(Intent.EXTRA_TEXT, "The crash report is attached.\n\n"
                     + "Please review the attached diagnostic report.");
             email.putExtra(Intent.EXTRA_STREAM, reportUri);
             email.setClipData(ClipData.newUri(getContentResolver(), "Crash report", reportUri));
