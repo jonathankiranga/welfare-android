@@ -53,6 +53,14 @@ public class SettingsActivity extends AppCompatActivity {
         etOtp = findViewById(R.id.etOtp);
         swSandbox = findViewById(R.id.swSandbox);
         swAutoSend = findViewById(R.id.swAutoSend);
+        // SwitchCompat may attempt to measure ON/OFF thumb labels on some Android 15
+        // builds. Supply non-null labels explicitly before the first measure pass.
+        swSandbox.setTextOn("ON");
+        swSandbox.setTextOff("OFF");
+        swAutoSend.setTextOn("ON");
+        swAutoSend.setTextOff("OFF");
+        swSandbox.setShowText(false);
+        swAutoSend.setShowText(false);
         btnSave = findViewById(R.id.btnSaveSettings);
         btnTest = findViewById(R.id.btnTestConnection);
         btnEdit = findViewById(R.id.btnEditSettings);
