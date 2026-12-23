@@ -9,6 +9,8 @@ import com.smarternow.bulkmessaging.model.Contact;
 import com.smarternow.bulkmessaging.util.MessageUtil;
 
 import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * Persistence for SMS message records, including the pending queue
@@ -52,12 +54,13 @@ public class SmsRepository {
         return db.smsRecipientDao().getByCampaign(campaignId);
     }
 
-    public void updateRecipientResult(long campaignId, String phoneNumber, boolean sent,
+    public void updateRecipientResult(long campaignId, String phoneNumber, String status,
                                       String gatewayMessageId, int statusCode, String failureReason) {
+        if (phoneNumber == null || phoneNumber.trim().isEmpty()) return;
         String normalized = MessageUtil.normalizePhone(phoneNumber);
         SmsRecipient recipient = db.smsRecipientDao().findByPhone(campaignId, normalized);
         if (recipient == null) return;
-        recipient.setStatus(sent ? SmsRecipient.STATUS_SENT : SmsRecipient.STATUS_FAILED);
+        recipient.setStatus(status);
         recipient.setGatewayMessageId(gatewayMessageId);
         recipient.setGatewayStatusCode(statusCode);
         recipient.setFailureReason(failureReason);
@@ -65,9 +68,83 @@ public class SmsRepository {
         db.smsRecipientDao().update(recipient);
     }
 
+    public void persistGatewayResults(long campaignId, JSONObject response) {
+        JSONObject data = response == null ? null : response.optJSONObject("SMSMessageData");
+        JSONArray results = data == null ? null : data.optJSONArray("Recipients");
+        List<SmsRecipient> requested = db.smsRecipientDao().getByCampaign(campaignId);
+        java.util.Set<String> returned = new java.util.HashSet<>();
+        if (results != null) {
+            for (int i = 0; i < results.length(); i++) {
+                JSONObject item = results.optJSONObject(i);
+                if (item == null) continue;
+                String number = item.optString("number", "");
+                if (number.trim().isEmpty()) continue;
+                String normalized = MessageUtil.normalizePhone(number);
+                if (!returned.add(normalized)) continue;
+                int code = item.optInt("statusCode", -1);
+                String state = item.optString("status", "");
+                boolean accepted = code == 100 || code == 101 || code == 102
+                        || "success".equalsIgnoreCase(state.trim())
+                        || "queued".equalsIgnoreCase(state.trim())
+                        || "processed".equalsIgnoreCase(state.trim());
+                String reason = accepted ? null : (state.trim().isEmpty()
+                        ? "Gateway rejected recipient (status code " + code + ")." : state);
+                updateRecipientResult(campaignId, number,
+                        accepted ? SmsRecipient.STATUS_SENT : SmsRecipient.STATUS_FAILED,
+                        item.optString("messageId", null), code, reason);
+            }
+        }
+        for (SmsRecipient recipient : requested) {
+            if (SmsRecipient.STATUS_PENDING.equals(recipient.getStatus())
+                    && !returned.contains(MessageUtil.normalizePhone(recipient.getPhoneNumber()))) {
+                updateRecipientResult(campaignId, recipient.getPhoneNumber(),
+                        SmsRecipient.STATUS_UNKNOWN, null, -1,
+                        "Gateway response did not identify this recipient. Submission outcome is unknown.");
+            }
+        }
+    }
+
+    public void markPendingRecipients(String campaignIdStatus, long campaignId, String reason) {
+        List<SmsRecipient> recipients = db.smsRecipientDao().getByCampaign(campaignId);
+        for (SmsRecipient recipient : recipients) {
+            if (SmsRecipient.STATUS_PENDING.equals(recipient.getStatus())
+                    || SmsRecipient.STATUS_RETRYING.equals(recipient.getStatus())) {
+                recipient.setStatus(campaignIdStatus);
+                recipient.setFailureReason(reason);
+                recipient.setUpdatedAt(System.currentTimeMillis());
+                db.smsRecipientDao().update(recipient);
+            }
+        }
+    }
+
+    public List<SmsRecipient> claimFailedRecipientsForRetry(long campaignId) {
+        final List<SmsRecipient> claimed = new java.util.ArrayList<>();
+        db.runInTransaction(() -> {
+            List<SmsRecipient> failed = db.smsRecipientDao().getFailedByCampaign(campaignId);
+            for (SmsRecipient recipient : failed) {
+                recipient.setStatus(SmsRecipient.STATUS_RETRYING);
+                recipient.setFailureReason("Retry submission in progress.");
+                recipient.setUpdatedAt(System.currentTimeMillis());
+                db.smsRecipientDao().update(recipient);
+                claimed.add(recipient);
+            }
+        });
+        return claimed;
+    }
+
+    public void finishRetryRecipient(long campaignId, String phone, String status,
+                                     String gatewayMessageId, int code, String reason) {
+        SmsRecipient recipient = db.smsRecipientDao().findByPhone(campaignId,
+                MessageUtil.normalizePhone(phone));
+        if (recipient == null || !SmsRecipient.STATUS_RETRYING.equals(recipient.getStatus())) return;
+        updateRecipientResult(campaignId, phone, status, gatewayMessageId, code, reason);
+    }
+
     public int getRecipientSentCount(long campaignId) {
         return db.smsRecipientDao().countSent(campaignId);
     }
+
+    public int getRecipientUnknownCount(long campaignId) { return db.smsRecipientDao().countUnknown(campaignId); }
 
     public int getRecipientFailedCount(long campaignId) {
         return db.smsRecipientDao().countFailed(campaignId);

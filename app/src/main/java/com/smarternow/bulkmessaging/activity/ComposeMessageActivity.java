@@ -309,42 +309,6 @@ public class ComposeMessageActivity extends AppCompatActivity {
         });
     }
 
-    private void persistGatewayRecipientResults(long campaignId, List<Contact> requested,
-                                                JSONObject response) {
-        JSONObject data = response.optJSONObject("SMSMessageData");
-        JSONArray results = data == null ? null : data.optJSONArray("Recipients");
-        if (results != null) {
-            for (int i = 0; i < results.length(); i++) {
-                JSONObject item = results.optJSONObject(i);
-                if (item == null) continue;
-
-                String number = item.optString("number", "");
-                if (number.trim().isEmpty() && i < requested.size()) {
-                    number = requested.get(i).getPhoneNumber();
-                }
-                int statusCode = item.optInt("statusCode", -1);
-                String gatewayStatus = item.optString("status", "");
-                // Africa's Talking recipient codes 100, 101 and 102 mean
-                // processed, sent and queued respectively. Other codes fail.
-                boolean sent = (statusCode == 100 || statusCode == 101 || statusCode == 102)
-                        || "success".equalsIgnoreCase(gatewayStatus.trim())
-                        || "queued".equalsIgnoreCase(gatewayStatus.trim())
-                        || "processed".equalsIgnoreCase(gatewayStatus.trim());
-                String reason = sent ? null : gatewayStatus;
-                if (!sent && (reason == null || reason.trim().isEmpty())) {
-                    reason = "Africa's Talking did not accept this recipient (status code "
-                            + statusCode + ").";
-                }
-                smsRepo.updateRecipientResult(campaignId, number, sent,
-                        item.optString("messageId", null), statusCode, reason);
-            }
-        }
-
-        // Any requested number omitted from the API response is not counted as sent.
-        smsRepo.markPendingRecipientsFailed(campaignId,
-                "No recipient result was returned by Africa's Talking.");
-    }
-
     private List<Contact> resolveRecipients(long targetGroupId) {
         if (targetGroupId == TARGET_ALL_GROUP_ID) {
             return groupRepo.getAllContacts();

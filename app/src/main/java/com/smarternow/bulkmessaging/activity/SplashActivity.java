@@ -280,43 +280,6 @@ public class SplashActivity extends AppCompatActivity {
     /**
      * Persist the per-recipient response for queued campaigns sent during startup.
      */
-    private void persistGatewayRecipientResults(SmsRepository repo, long campaignId,
-                                                List<Contact> requested, JSONObject response) {
-        JSONObject data = response.optJSONObject("SMSMessageData");
-        JSONArray results = data == null ? null : data.optJSONArray("Recipients");
-
-        if (results != null) {
-            for (int i = 0; i < results.length(); i++) {
-                JSONObject item = results.optJSONObject(i);
-                if (item == null) continue;
-
-                String number = item.optString("number", "");
-                if (number.trim().isEmpty() && i < requested.size()) {
-                    number = requested.get(i).getPhoneNumber();
-                }
-
-                int statusCode = item.optInt("statusCode", -1);
-                String gatewayStatus = item.optString("status", "");
-                boolean sent = statusCode == 100 || statusCode == 101 || statusCode == 102
-                        || "success".equalsIgnoreCase(gatewayStatus.trim())
-                        || "queued".equalsIgnoreCase(gatewayStatus.trim())
-                        || "processed".equalsIgnoreCase(gatewayStatus.trim());
-
-                String reason = sent ? null : gatewayStatus;
-                if (!sent && (reason == null || reason.trim().isEmpty())) {
-                    reason = "Africa's Talking did not accept this recipient (status code "
-                            + statusCode + ").";
-                }
-
-                repo.updateRecipientResult(campaignId, number,
-                        sent, item.optString("messageId", null), statusCode, reason);
-            }
-        }
-
-        repo.markPendingRecipientsFailed(campaignId,
-                "No recipient result was returned by Africa's Talking.");
-    }
-
     private void fadeTransitionTo(Intent intent) {
         Handler h = new Handler(Looper.getMainLooper());
         h.postDelayed(() -> {

@@ -29,6 +29,12 @@ public interface SmsRecipientDao {
     @Query("SELECT COUNT(*) FROM sms_recipients WHERE campaignId = :campaignId AND status = 'FAILED'")
     int countFailed(long campaignId);
 
+    @Query("SELECT * FROM sms_recipients WHERE campaignId = :campaignId AND status = 'FAILED' ORDER BY contactName COLLATE NOCASE")
+    List<SmsRecipient> getFailedByCampaign(long campaignId);
+
+    @Query("SELECT COUNT(*) FROM sms_recipients WHERE campaignId = :campaignId AND status = 'UNKNOWN'")
+    int countUnknown(long campaignId);
+
     @Query("DELETE FROM sms_recipients WHERE campaignId = :campaignId")
     void deleteByCampaign(long campaignId);
 }

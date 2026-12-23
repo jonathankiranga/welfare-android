@@ -44,6 +44,8 @@ public class AfricaTalkingService {
     public interface SmsCallback {
         void onSuccess(JSONObject response);
         void onFailure(String errorMessage);
+        default void onRejected(String errorMessage) { onFailure(errorMessage); }
+        default void onUncertain(String errorMessage) { onFailure(errorMessage); }
     }
 
     /** Callback used by the settings "Test Connection" check. */
@@ -103,7 +105,7 @@ public class AfricaTalkingService {
         client.newCall(request).enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                deliverFailure(callback, "Network error: " + e.getMessage());
+                deliverUncertain(callback, "Network outcome unknown: " + e.getMessage());
             }
 
             @Override
@@ -117,10 +119,15 @@ public class AfricaTalkingService {
                         JSONObject sms = json.optJSONObject("SMSMessageData");
                         String msg = sms != null ? sms.optString("Message") : null;
                         if (msg == null) msg = "HTTP " + response.code() + ": " + raw;
-                        deliverFailure(callback, msg);
+                        if (response.code() >= 400 && response.code() < 500) {
+                            deliverRejected(callback, msg);
+                        } else {
+                            deliverUncertain(callback, "HTTP " + response.code()
+                                    + " does not establish whether the gateway processed the request: " + msg);
+                        }
                     }
                 } catch (Exception e) {
-                    deliverFailure(callback, "Could not parse response: " + raw);
+                    deliverUncertain(callback, "Could not interpret gateway response; submission outcome is unknown: " + raw);
                 }
             }
         });
@@ -231,5 +238,15 @@ public class AfricaTalkingService {
     private void deliverFailure(SmsCallback callback, String message) {
         if (callback == null) return;
         mainHandler.post(() -> callback.onFailure(message));
+    }
+
+    private void deliverRejected(SmsCallback callback, String message) {
+        if (callback == null) return;
+        mainHandler.post(() -> callback.onRejected(message));
+    }
+
+    private void deliverUncertain(SmsCallback callback, String message) {
+        if (callback == null) return;
+        mainHandler.post(() -> callback.onUncertain(message));
     }
 }
