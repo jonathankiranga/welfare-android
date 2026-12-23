@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
         if (report == null || report.trim().isEmpty()) return;
 
         String preview = report.length() > 1800
-                ? report.substring(0, 1800) + "\n\n[Full report will be included in the email.]"
+                ? report.substring(0, 1800) + "\n\n[Full report is attached to the email.]"
                 : report;
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
