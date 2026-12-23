@@ -254,30 +254,39 @@ public class SplashActivity extends AppCompatActivity {
                 if (repo.getRecipients(msgId).isEmpty()) {
                     repo.createRecipientRecords(msgId, contacts);
                 }
+                ExecutorService resultExecutor = Executors.newSingleThreadExecutor();
                 service.sendBulkSms(apiKey, username, senderId, numbers,
                         message.getMessageText(), new AfricaTalkingService.SmsCallback() {
                             @Override
                             public void onSuccess(JSONObject response) {
-                                repo.persistGatewayResults(msgId, response);
-                                int sent = repo.getRecipientSentCount(msgId);
-                                int unknown = repo.getRecipientUnknownCount(msgId);
-                                String campaignStatus = sent == contacts.size()
-                                        ? SmsMessage.STATUS_ACCEPTED
-                                        : (sent > 0 || unknown > 0 ? SmsMessage.STATUS_PARTIAL : SmsMessage.STATUS_FAILED);
-                                repo.updateMessageStatusAndResponse(
-                                        msgId, campaignStatus, response.toString());
+                                resultExecutor.execute(() -> {
+                                    repo.persistGatewayResults(msgId, response);
+                                    int sent = repo.getRecipientSentCount(msgId);
+                                    int unknown = repo.getRecipientUnknownCount(msgId);
+                                    String campaignStatus = sent == contacts.size()
+                                            ? SmsMessage.STATUS_ACCEPTED
+                                            : (sent > 0 || unknown > 0 ? SmsMessage.STATUS_PARTIAL : SmsMessage.STATUS_FAILED);
+                                    repo.updateMessageStatusAndResponse(msgId, campaignStatus, response.toString());
+                                    resultExecutor.shutdown();
+                                });
                             }
 
                             @Override
                             public void onRejected(String errorMessage) {
-                                repo.markPendingRecipients(SmsRecipient.STATUS_FAILED, msgId, errorMessage);
-                                repo.updateMessageStatusAndResponse(msgId, SmsMessage.STATUS_FAILED, errorMessage);
+                                resultExecutor.execute(() -> {
+                                    repo.markPendingRecipients(SmsRecipient.STATUS_FAILED, msgId, errorMessage);
+                                    repo.updateMessageStatusAndResponse(msgId, SmsMessage.STATUS_FAILED, errorMessage);
+                                    resultExecutor.shutdown();
+                                });
                             }
 
                             @Override
                             public void onUncertain(String errorMessage) {
-                                repo.markPendingRecipients(SmsRecipient.STATUS_UNKNOWN, msgId, errorMessage);
-                                repo.updateMessageStatusAndResponse(msgId, SmsMessage.STATUS_PARTIAL, errorMessage);
+                                resultExecutor.execute(() -> {
+                                    repo.markPendingRecipients(SmsRecipient.STATUS_UNKNOWN, msgId, errorMessage);
+                                    repo.updateMessageStatusAndResponse(msgId, SmsMessage.STATUS_PARTIAL, errorMessage);
+                                    resultExecutor.shutdown();
+                                });
                             }
 
                             @Override
