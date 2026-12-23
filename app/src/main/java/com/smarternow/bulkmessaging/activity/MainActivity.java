@@ -1,6 +1,7 @@
 package com.smarternow.bulkmessaging.activity;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,6 +19,7 @@ import com.smarternow.bulkmessaging.model.GroupWithCount;
 import com.smarternow.bulkmessaging.repository.GroupRepository;
 import com.smarternow.bulkmessaging.repository.SmsRepository;
 import com.smarternow.bulkmessaging.service.PwaSyncService;
+import com.smarternow.bulkmessaging.util.CrashReportManager;
 import com.smarternow.bulkmessaging.util.PrefsManager;
 
 import java.util.List;
@@ -66,6 +68,47 @@ public class MainActivity extends AppCompatActivity {
         setupButtons();
         refreshDashboard();
         refreshLastSyncLabel();
+        showPendingCrashReport();
+    }
+
+    private void showPendingCrashReport() {
+        String report = CrashReportManager.readPendingReport(this);
+        if (report == null || report.trim().isEmpty()) return;
+
+        String preview = report.length() > 1800
+                ? report.substring(0, 1800) + "\\n\\n[Full report will be included in the email.]"
+                : report;
+
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("The app recovered from a crash")
+                .setMessage("A crash report was saved on this device. You can email it to support.\\n\\n" + preview)
+                .setPositiveButton("Email crash report", (dialog, which) -> emailCrashReport(report))
+                .setNegativeButton("Later", null)
+                .setNeutralButton("Clear report", (dialog, which) ->
+                        new androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle("Clear crash report?")
+                                .setMessage("This permanently deletes the saved report from this device.")
+                                .setPositiveButton("Clear", (d, w) -> {
+                                    CrashReportManager.clearPendingReport(this);
+                                    android.widget.Toast.makeText(this, "Crash report cleared.", android.widget.Toast.LENGTH_SHORT).show();
+                                })
+                                .setNegativeButton("Cancel", null)
+                                .show())
+                .show();
+    }
+
+    private void emailCrashReport(String report) {
+        Intent email = new Intent(Intent.ACTION_SENDTO);
+        email.setData(Uri.parse("mailto:jonathankiranga@smarternowhosting.co.ke"));
+        email.putExtra(Intent.EXTRA_SUBJECT, "Smarternow Bulk Messaging crash report");
+        email.putExtra(Intent.EXTRA_TEXT, report);
+        try {
+            startActivity(Intent.createChooser(email, "Email crash report"));
+        } catch (android.content.ActivityNotFoundException e) {
+            android.widget.Toast.makeText(this,
+                    "No email application is available. The crash report remains saved on this device.",
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private void bindViews() {
