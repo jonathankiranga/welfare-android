@@ -5,6 +5,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import com.google.android.material.button.MaterialButton;
+import java.util.HashMap;
+import java.util.Map;
 
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
@@ -27,16 +30,21 @@ public class MessageHistoryAdapter extends RecyclerView.Adapter<MessageHistoryAd
 
     private final List<SmsMessage> messages = new ArrayList<>();
     private final OnMessageClickListener listener;
+    public interface OnRetryClickListener { void onRetryClick(SmsMessage message); }
+    private final OnRetryClickListener retryListener;
+    private Map<Long, Integer> retryableCounts = new HashMap<>();
     private static final SimpleDateFormat dateFormat =
             new SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault());
 
-    public MessageHistoryAdapter(OnMessageClickListener listener) {
+    public MessageHistoryAdapter(OnMessageClickListener listener, OnRetryClickListener retryListener) {
         this.listener = listener;
+        this.retryListener = retryListener;
     }
 
-    public void submitMessages(List<SmsMessage> newMessages) {
+    public void submitMessages(List<SmsMessage> newMessages, Map<Long, Integer> retryableCounts) {
         messages.clear();
         if (newMessages != null) messages.addAll(newMessages);
+        this.retryableCounts = retryableCounts == null ? new HashMap<>() : new HashMap<>(retryableCounts);
         notifyDataSetChanged();
     }
 
@@ -51,7 +59,8 @@ public class MessageHistoryAdapter extends RecyclerView.Adapter<MessageHistoryAd
     @Override
     public void onBindViewHolder(@NonNull MessageViewHolder holder, int position) {
         SmsMessage message = messages.get(position);
-        holder.bind(message);
+        holder.bind(message, retryableCounts.getOrDefault(message.getId(), 0) > 0);
+        holder.btnRetry.setOnClickListener(v -> { if (retryListener != null) retryListener.onRetryClick(message); });
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onMessageClick(message);
         });
@@ -70,6 +79,7 @@ public class MessageHistoryAdapter extends RecyclerView.Adapter<MessageHistoryAd
         private final TextView tvStatus;
         private final TextView tvTime;
         private final TextView tvRecipients;
+        private final MaterialButton btnRetry;
 
         MessageViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -79,9 +89,11 @@ public class MessageHistoryAdapter extends RecyclerView.Adapter<MessageHistoryAd
             tvStatus = itemView.findViewById(R.id.tvMessageStatus);
             tvTime = itemView.findViewById(R.id.tvMessageTime);
             tvRecipients = itemView.findViewById(R.id.tvMessageRecipients);
+            btnRetry = itemView.findViewById(R.id.btnRetryFailed);
         }
 
-        void bind(SmsMessage message) {
+        void bind(SmsMessage message, boolean canRetry) {
+            btnRetry.setVisibility(canRetry ? View.VISIBLE : View.GONE);
             tvMessage.setText(message.getMessageText());
             tvTarget.setText(message.getTargetGroupName());
             tvRecipients.setText(itemView.getContext().getString(R.string.recipients_suffix, message.getRecipientCount()));

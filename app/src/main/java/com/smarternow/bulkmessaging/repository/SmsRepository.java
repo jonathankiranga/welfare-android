@@ -140,6 +140,40 @@ public class SmsRepository {
         updateRecipientResult(campaignId, phone, status, gatewayMessageId, code, reason);
     }
 
+    public void persistRetryResults(long campaignId, List<SmsRecipient> claimed, JSONObject response) {
+        JSONObject data = response == null ? null : response.optJSONObject("SMSMessageData");
+        JSONArray results = data == null ? null : data.optJSONArray("Recipients");
+        java.util.Set<String> returned = new java.util.HashSet<>();
+        if (results != null) {
+            for (int i = 0; i < results.length(); i++) {
+                JSONObject item = results.optJSONObject(i);
+                if (item == null) continue;
+                String number = item.optString("number", "");
+                if (number.trim().isEmpty()) continue;
+                String normalized = MessageUtil.normalizePhone(number);
+                if (!returned.add(normalized)) continue;
+                int code = item.optInt("statusCode", -1);
+                String state = item.optString("status", "");
+                boolean accepted = code == 100 || code == 101 || code == 102
+                        || "success".equalsIgnoreCase(state.trim())
+                        || "queued".equalsIgnoreCase(state.trim())
+                        || "processed".equalsIgnoreCase(state.trim());
+                finishRetryRecipient(campaignId, number,
+                        accepted ? SmsRecipient.STATUS_SENT : SmsRecipient.STATUS_FAILED,
+                        item.optString("messageId", null), code,
+                        accepted ? null : (state.trim().isEmpty()
+                                ? "Gateway rejected recipient (status code " + code + ")." : state));
+            }
+        }
+        for (SmsRecipient recipient : claimed) {
+            if (!returned.contains(MessageUtil.normalizePhone(recipient.getPhoneNumber()))) {
+                finishRetryRecipient(campaignId, recipient.getPhoneNumber(),
+                        SmsRecipient.STATUS_UNKNOWN, null, -1,
+                        "Retry response did not identify this recipient; outcome is unknown.");
+            }
+        }
+    }
+
     public int getRecipientSentCount(long campaignId) {
         return db.smsRecipientDao().countSent(campaignId);
     }

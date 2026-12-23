@@ -15,6 +15,12 @@ import com.smarternow.bulkmessaging.R;
 import com.smarternow.bulkmessaging.adapter.MessageHistoryAdapter;
 import com.smarternow.bulkmessaging.model.SmsMessage;
 import com.smarternow.bulkmessaging.model.SmsRecipient;
+import com.smarternow.bulkmessaging.service.AfricaTalkingService;
+import com.smarternow.bulkmessaging.util.PrefsManager;
+import org.json.JSONObject;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.ArrayList;
 import com.smarternow.bulkmessaging.repository.SmsRepository;
 
 import java.util.List;
@@ -46,7 +52,7 @@ public class MessageHistoryActivity extends AppCompatActivity {
         tvEmptyState = findViewById(R.id.tvEmptyState);
         btnClearAll = findViewById(R.id.btnClearHistory);
 
-        adapter = new MessageHistoryAdapter(this::showMessageDetail);
+        adapter = new MessageHistoryAdapter(this::showMessageDetail, this::retryFailedRecipients);
         rvMessages.setLayoutManager(new LinearLayoutManager(this));
         rvMessages.setAdapter(adapter);
 
@@ -70,8 +76,10 @@ public class MessageHistoryActivity extends AppCompatActivity {
     private void loadMessages() {
         executor.execute(() -> {
             final List<SmsMessage> messages = smsRepo.getAllMessages();
+            final Map<Long, Integer> retryable = new HashMap<>();
+            for (SmsMessage message : messages) retryable.put(message.getId(), smsRepo.getRecipientFailedCount(message.getId()));
             runOnUiThread(() -> {
-                adapter.submitMessages(messages);
+                adapter.submitMessages(messages, retryable);
                 if (messages == null || messages.isEmpty()) {
                     tvEmptyState.setVisibility(View.VISIBLE);
                     rvMessages.setVisibility(View.GONE);
@@ -82,6 +90,71 @@ public class MessageHistoryActivity extends AppCompatActivity {
                     btnClearAll.setEnabled(true);
                 }
             });
+        });
+    }
+
+
+    private void retryFailedRecipients(SmsMessage message) {
+        new AlertDialog.Builder(this)
+                .setTitle("Retry failed recipients?")
+                .setMessage("Only recipients explicitly rejected by the gateway will be retried. Accepted and uncertain recipients will not be resent.")
+                .setPositiveButton("Retry", (dialog, which) -> beginRetry(message))
+                .setNegativeButton(getString(R.string.dialog_negative_cancel), null).show();
+    }
+
+    private void beginRetry(SmsMessage message) {
+        executor.execute(() -> {
+            List<SmsRecipient> claimed = smsRepo.claimFailedRecipientsForRetry(message.getId());
+            if (claimed.isEmpty()) {
+                runOnUiThread(() -> Toast.makeText(this, "No failed recipients are eligible for retry.", Toast.LENGTH_LONG).show());
+                loadMessages();
+                return;
+            }
+            PrefsManager prefs = new PrefsManager(this);
+            String key = prefs.getApiKey();
+            String username = prefs.getUsername();
+            if (key == null || key.trim().isEmpty() || username == null || username.trim().isEmpty()) {
+                for (SmsRecipient recipient : claimed) smsRepo.finishRetryRecipient(message.getId(), recipient.getPhoneNumber(), SmsRecipient.STATUS_FAILED, null, 0, "Retry not sent: gateway credentials are missing.");
+                runOnUiThread(() -> Toast.makeText(this, "Configure gateway credentials before retrying.", Toast.LENGTH_LONG).show());
+                loadMessages();
+                return;
+            }
+            List<String> numbers = new ArrayList<>();
+            for (SmsRecipient recipient : claimed) numbers.add(recipient.getPhoneNumber());
+            AfricaTalkingService service = new AfricaTalkingService();
+            service.useSandbox(prefs.isUseSandbox());
+            service.sendBulkSms(key, username, prefs.getSenderId(), numbers, message.getMessageText(),
+                    new AfricaTalkingService.SmsCallback() {
+                        @Override public void onSuccess(JSONObject response) {
+                            executor.execute(() -> {
+                                smsRepo.persistRetryResults(message.getId(), claimed, response);
+                                finishRetryCampaign(message, response.toString());
+                            });
+                        }
+                        @Override public void onRejected(String error) {
+                            executor.execute(() -> {
+                                for (SmsRecipient recipient : claimed) smsRepo.finishRetryRecipient(message.getId(), recipient.getPhoneNumber(), SmsRecipient.STATUS_FAILED, null, 0, error);
+                                finishRetryCampaign(message, error);
+                            });
+                        }
+                        @Override public void onUncertain(String error) {
+                            executor.execute(() -> {
+                                for (SmsRecipient recipient : claimed) smsRepo.finishRetryRecipient(message.getId(), recipient.getPhoneNumber(), SmsRecipient.STATUS_UNKNOWN, null, 0, error);
+                                finishRetryCampaign(message, error);
+                            });
+                        }
+                        @Override public void onFailure(String error) { onUncertain(error); }
+                    });
+        });
+    }
+
+    private void finishRetryCampaign(SmsMessage message, String response) {
+        int sent = smsRepo.getRecipientSentCount(message.getId());
+        int total = smsRepo.getRecipients(message.getId()).size();
+        smsRepo.updateMessageStatusAndResponse(message.getId(), sent == total ? SmsMessage.STATUS_ACCEPTED : SmsMessage.STATUS_PARTIAL, response);
+        runOnUiThread(() -> {
+            Toast.makeText(this, "Retry finished. Gateway acceptance is not handset delivery.", Toast.LENGTH_LONG).show();
+            loadMessages();
         });
     }
 
