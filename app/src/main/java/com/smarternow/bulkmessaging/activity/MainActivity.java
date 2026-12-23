@@ -76,12 +76,12 @@ public class MainActivity extends AppCompatActivity {
         if (report == null || report.trim().isEmpty()) return;
 
         String preview = report.length() > 1800
-                ? report.substring(0, 1800) + "\\n\\n[Full report will be included in the email.]"
+                ? report.substring(0, 1800) + "\n\n[Full report will be included in the email.]"
                 : report;
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("The app recovered from a crash")
-                .setMessage("A crash report was saved on this device. You can email it to support.\\n\\n" + preview)
+                .setMessage("A crash report was saved on this device. You can email it to support.\n\n" + preview)
                 .setPositiveButton("Email crash report", (dialog, which) -> emailCrashReport(report))
                 .setNegativeButton("Later", null)
                 .setNeutralButton("Clear report", (dialog, which) ->
