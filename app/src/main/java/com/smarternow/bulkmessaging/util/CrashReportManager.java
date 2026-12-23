@@ -21,7 +21,7 @@ public final class CrashReportManager {
     private static final String REPORT_FILE = "pending-crash-report.txt";
     private static final int MAX_STACK_TRACE_CHARS = 24000;
     private static final Pattern SECRET_VALUE = Pattern.compile(
-            "(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)(\\\\s*[:=]\\\\s*)[^\\\\s,;]+");
+            "(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)(\\s*[:=]\\s*)[^\\s,;]+");
 
     private CrashReportManager() {}
 
@@ -52,7 +52,7 @@ public final class CrashReportManager {
         throwable.printStackTrace(new PrintWriter(stackWriter));
         String stack = stackWriter.toString();
         if (stack.length() > MAX_STACK_TRACE_CHARS) {
-            stack = stack.substring(0, MAX_STACK_TRACE_CHARS) + "\\n[stack trace truncated]";
+            stack = stack.substring(0, MAX_STACK_TRACE_CHARS) + "\n[stack trace truncated]";
         }
         stack = SECRET_VALUE.matcher(stack).replaceAll("$1$2[REDACTED]");
 
@@ -63,14 +63,14 @@ public final class CrashReportManager {
             if (info.versionName != null) version = info.versionName;
         } catch (Exception ignored) {}
 
-        String report = "Smarternow Bulk Messaging crash report\\n"
+        String report = "Smarternow Bulk Messaging crash report\n"
                 + "Time: " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US)
-                    .format(new Date()) + "\\n"
-                + "App version: " + version + "\\n"
-                + "Android: " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")\\n"
-                + "Device: " + Build.MANUFACTURER + " " + Build.MODEL + "\\n"
-                + "Process: " + context.getPackageName() + "\\n"
-                + "Thread: " + (thread == null ? "unknown" : thread.getName()) + "\\n\\n"
+                    .format(new Date()) + "\n"
+                + "App version: " + version + "\n"
+                + "Android: " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")\n"
+                + "Device: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
+                + "Process: " + context.getPackageName() + "\n"
+                + "Thread: " + (thread == null ? "unknown" : thread.getName()) + "\n\n"
                 + stack;
 
         File destination = new File(context.getFilesDir(), REPORT_FILE);
