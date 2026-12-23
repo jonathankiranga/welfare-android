@@ -18,6 +18,7 @@ import com.smarternow.bulkmessaging.model.Contact;
 import com.smarternow.bulkmessaging.model.Group;
 import com.smarternow.bulkmessaging.model.GroupWithCount;
 import com.smarternow.bulkmessaging.model.SmsMessage;
+import com.smarternow.bulkmessaging.model.SmsRecipient;
 import com.smarternow.bulkmessaging.repository.GroupRepository;
 import com.smarternow.bulkmessaging.repository.SmsRepository;
 import com.smarternow.bulkmessaging.service.AfricaTalkingService;
@@ -267,12 +268,13 @@ public class ComposeMessageActivity extends AppCompatActivity {
                         @Override
                         public void onSuccess(JSONObject response) {
                             executor.execute(() -> {
-                                persistGatewayRecipientResults(finalMessageId, recipients, response);
+                                smsRepo.persistGatewayResults(finalMessageId, response);
                                 int sent = smsRepo.getRecipientSentCount(finalMessageId);
                                 int failed = smsRepo.getRecipientFailedCount(finalMessageId);
+                                int unknown = smsRepo.getRecipientUnknownCount(finalMessageId);
                                 String campaignStatus = sent == count
                                         ? SmsMessage.STATUS_ACCEPTED
-                                        : (sent > 0 ? SmsMessage.STATUS_PARTIAL : SmsMessage.STATUS_FAILED);
+                                        : (sent > 0 || unknown > 0 ? SmsMessage.STATUS_PARTIAL : SmsMessage.STATUS_FAILED);
                                 smsRepo.updateMessageStatusAndResponse(finalMessageId,
                                         campaignStatus, response.toString());
                                 runOnUiThread(() -> {
@@ -282,31 +284,44 @@ public class ComposeMessageActivity extends AppCompatActivity {
                                     Toast.makeText(ComposeMessageActivity.this,
                                             "SMS submission results: " + sent + " sent, " + failed + " failed.",
                                             Toast.LENGTH_LONG).show();
-                                    etMessage.setText("");
+                                    if (sent == count) etMessage.setText("");
                                 });
                             });
                         }
 
                         @Override
-                        public void onFailure(String errorMessage) {
+                        public void onRejected(String errorMessage) {
                             executor.execute(() -> {
-                                smsRepo.markPendingRecipientsFailed(finalMessageId, errorMessage);
-                                smsRepo.updateMessageStatusAndResponse(finalMessageId,
-                                        SmsMessage.STATUS_FAILED, errorMessage);
-                                runOnUiThread(() -> {
-                                    sendInProgress = false;
-                                    btnSendNow.setEnabled(true);
-                                    btnQueue.setEnabled(true);
-                                    new AlertDialog.Builder(ComposeMessageActivity.this)
-                                            .setTitle(getString(R.string.dialog_send_failed))
-                                            .setMessage(errorMessage)
-                                            .setPositiveButton(getString(R.string.dialog_positive_ok), null)
-                                            .show();
-                                });
+                                smsRepo.markPendingRecipients(SmsRecipient.STATUS_FAILED, finalMessageId, errorMessage);
+                                smsRepo.updateMessageStatusAndResponse(finalMessageId, SmsMessage.STATUS_FAILED, errorMessage);
+                                runOnUiThread(() -> finishSubmissionWithError(errorMessage));
                             });
                         }
+
+                        @Override
+                        public void onUncertain(String errorMessage) {
+                            executor.execute(() -> {
+                                smsRepo.markPendingRecipients(SmsRecipient.STATUS_UNKNOWN, finalMessageId, errorMessage);
+                                smsRepo.updateMessageStatusAndResponse(finalMessageId, SmsMessage.STATUS_PARTIAL, errorMessage);
+                                runOnUiThread(() -> finishSubmissionWithError(errorMessage));
+                            });
+                        }
+
+                        @Override
+                        public void onFailure(String errorMessage) { onUncertain(errorMessage); }
                     });
         });
+    }
+
+    private void finishSubmissionWithError(String errorMessage) {
+        sendInProgress = false;
+        btnSendNow.setEnabled(true);
+        btnQueue.setEnabled(true);
+        new AlertDialog.Builder(ComposeMessageActivity.this)
+                .setTitle(getString(R.string.dialog_send_failed))
+                .setMessage(errorMessage + "\n\nThe message text has been retained. Check Message History before sending again.")
+                .setPositiveButton(getString(R.string.dialog_positive_ok), null)
+                .show();
     }
 
     private List<Contact> resolveRecipients(long targetGroupId) {

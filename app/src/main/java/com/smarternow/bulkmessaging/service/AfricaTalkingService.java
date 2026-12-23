@@ -110,21 +110,30 @@ public class AfricaTalkingService {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String raw = response.body() != null ? response.body().string() : "";
+                String raw;
+                try {
+                    raw = response.body() != null ? response.body().string() : "";
+                } catch (IOException readError) {
+                    deliverUncertain(callback, "Could not read gateway response; submission outcome is unknown: " + readError.getMessage());
+                    return;
+                }
+                if (response.code() >= 400 && response.code() < 500) {
+                    deliverRejected(callback, "Gateway rejected the request (HTTP "
+                            + response.code() + "): " + raw);
+                    return;
+                }
+                if (response.code() >= 500) {
+                    deliverUncertain(callback, "Gateway server error (HTTP " + response.code()
+                            + "); submission outcome is unknown: " + raw);
+                    return;
+                }
                 try {
                     JSONObject json = new JSONObject(raw);
                     if (response.isSuccessful()) {
                         deliverSuccess(callback, json);
                     } else {
-                        JSONObject sms = json.optJSONObject("SMSMessageData");
-                        String msg = sms != null ? sms.optString("Message") : null;
-                        if (msg == null) msg = "HTTP " + response.code() + ": " + raw;
-                        if (response.code() >= 400 && response.code() < 500) {
-                            deliverRejected(callback, msg);
-                        } else {
-                            deliverUncertain(callback, "HTTP " + response.code()
-                                    + " does not establish whether the gateway processed the request: " + msg);
-                        }
+                        deliverUncertain(callback, "Unexpected HTTP " + response.code()
+                                + "; submission outcome is unknown: " + raw);
                     }
                 } catch (Exception e) {
                     deliverUncertain(callback, "Could not interpret gateway response; submission outcome is unknown: " + raw);

@@ -59,7 +59,8 @@ public class MessageHistoryAdapter extends RecyclerView.Adapter<MessageHistoryAd
     @Override
     public void onBindViewHolder(@NonNull MessageViewHolder holder, int position) {
         SmsMessage message = messages.get(position);
-        holder.bind(message, retryableCounts.getOrDefault(message.getId(), 0) > 0);
+        Integer retryCount = retryableCounts.get(message.getId());
+        holder.bind(message, retryCount != null && retryCount > 0);
         holder.btnRetry.setOnClickListener(v -> { if (retryListener != null) retryListener.onRetryClick(message); });
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onMessageClick(message);

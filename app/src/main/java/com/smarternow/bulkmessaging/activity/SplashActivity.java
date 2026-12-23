@@ -19,6 +19,7 @@ import androidx.core.splashscreen.SplashScreen;
 import com.smarternow.bulkmessaging.R;
 import com.smarternow.bulkmessaging.model.SmsMessage;
 import com.smarternow.bulkmessaging.model.SmsRecipient;
+import com.smarternow.bulkmessaging.model.SmsRecipient;
 import com.smarternow.bulkmessaging.model.Contact;
 import com.smarternow.bulkmessaging.repository.GroupRepository;
 import com.smarternow.bulkmessaging.repository.SmsRepository;
@@ -257,21 +258,30 @@ public class SplashActivity extends AppCompatActivity {
                         message.getMessageText(), new AfricaTalkingService.SmsCallback() {
                             @Override
                             public void onSuccess(JSONObject response) {
-                                persistGatewayRecipientResults(repo, msgId, contacts, response);
+                                repo.persistGatewayResults(msgId, response);
                                 int sent = repo.getRecipientSentCount(msgId);
+                                int unknown = repo.getRecipientUnknownCount(msgId);
                                 String campaignStatus = sent == contacts.size()
                                         ? SmsMessage.STATUS_ACCEPTED
-                                        : (sent > 0 ? SmsMessage.STATUS_PARTIAL : SmsMessage.STATUS_FAILED);
+                                        : (sent > 0 || unknown > 0 ? SmsMessage.STATUS_PARTIAL : SmsMessage.STATUS_FAILED);
                                 repo.updateMessageStatusAndResponse(
                                         msgId, campaignStatus, response.toString());
                             }
 
                             @Override
-                            public void onFailure(String errorMessage) {
-                                repo.markPendingRecipientsFailed(msgId, errorMessage);
-                                repo.updateMessageStatusAndResponse(
-                                        msgId, SmsMessage.STATUS_FAILED, errorMessage);
+                            public void onRejected(String errorMessage) {
+                                repo.markPendingRecipients(SmsRecipient.STATUS_FAILED, msgId, errorMessage);
+                                repo.updateMessageStatusAndResponse(msgId, SmsMessage.STATUS_FAILED, errorMessage);
                             }
+
+                            @Override
+                            public void onUncertain(String errorMessage) {
+                                repo.markPendingRecipients(SmsRecipient.STATUS_UNKNOWN, msgId, errorMessage);
+                                repo.updateMessageStatusAndResponse(msgId, SmsMessage.STATUS_PARTIAL, errorMessage);
+                            }
+
+                            @Override
+                            public void onFailure(String errorMessage) { onUncertain(errorMessage); }
                         });
             }
         });
