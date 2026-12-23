@@ -123,10 +123,11 @@ public class MessageHistoryActivity extends AppCompatActivity {
             for (SmsRecipient recipient : claimed) numbers.add(recipient.getPhoneNumber());
             AfricaTalkingService service = new AfricaTalkingService();
             service.useSandbox(prefs.isUseSandbox());
+            ExecutorService resultExecutor = Executors.newSingleThreadExecutor();
             service.sendBulkSms(key, username, prefs.getSenderId(), numbers, message.getMessageText(),
                     new AfricaTalkingService.SmsCallback() {
                         @Override public void onSuccess(JSONObject response) {
-                            executor.execute(() -> {
+                            resultExecutor.execute(() -> {
                                 smsRepo.persistRetryResults(message.getId(), claimed, response);
                                 finishRetryCampaign(message, response.toString());
                             });
@@ -152,10 +153,13 @@ public class MessageHistoryActivity extends AppCompatActivity {
         int sent = smsRepo.getRecipientSentCount(message.getId());
         int total = smsRepo.getRecipients(message.getId()).size();
         smsRepo.updateMessageStatusAndResponse(message.getId(), sent == total ? SmsMessage.STATUS_ACCEPTED : SmsMessage.STATUS_PARTIAL, response);
-        runOnUiThread(() -> {
-            Toast.makeText(this, "Retry finished. Gateway acceptance is not handset delivery.", Toast.LENGTH_LONG).show();
-            loadMessages();
-        });
+        if (!isFinishing() && !isDestroyed()) {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                Toast.makeText(this, "Retry finished. Gateway acceptance is not handset delivery.", Toast.LENGTH_LONG).show();
+                loadMessages();
+            });
+        }
     }
 
     private void showMessageDetail(SmsMessage message) {
