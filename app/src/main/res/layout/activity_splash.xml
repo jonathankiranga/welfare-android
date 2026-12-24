@@ -43,10 +43,12 @@
                 android:id="@+id/tvSlogan"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:text="@string/splash_tagline"
-                android:textColor="#B3E5FC"
-                android:textSize="13sp" />
+                android:textColor="#E1F5FE"
+                android:textSize="16sp"
+                android:fontFamily="sans-serif-medium"
+                android:textStyle="bold" />
 
             <Space
                 android:layout_width="1dp"
