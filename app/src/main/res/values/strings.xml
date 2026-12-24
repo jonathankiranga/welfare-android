@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Smarternow Bulk Messaging</string>
+    <string name="app_name">Welfare Messaging App</string>
 
-    <string name="splash_tagline">Auto-pick • Validate • Send</string>
+    <string name="splash_tagline">Powered by Smarternow</string>
     <string name="splash_auto_pick">Auto-pick</string>
     <string name="splash_recipient_summary">Preparing your dashboard…</string>
 
-    <string name="dashboard_title">Smarternow Dashboard</string>
-    <string name="dashboard_subtitle">Bulk SMS via Africa\x27s Talking</string>
+    <string name="dashboard_title">Welfare Messaging App</string>
+    <string name="dashboard_subtitle">Powered by Smarternow • Bulk SMS via Africa\x27s Talking</string>
     <string name="total_contacts">Total contacts</string>
     <string name="total_groups">Total groups</string>
     <string name="pending_queue">Pending queue</string>
@@ -51,7 +51,7 @@
     <string name="settings_sender_label">Sender ID  (optional)</string>
     <string name="settings_sender_hint">e.g. SMARTERNOW</string>
     <string name="settings_sandbox">Sandbox mode (no real SMS billed)</string>
-    <string name="settings_autocontinue">Auto-continue after splash validation</string>
+    <string name="settings_autocontinue">Automatically continue queued messages when the app opens</string>
     <string name="settings_save">Save settings</string>
     <string name="settings_test">Test connection</string>
     <string name="settings_locked">Locked — tap Edit to change credentials</string>
@@ -91,7 +91,7 @@
     <string name="splash_ready">Ready to send to specific groups or all contacts.</string>
     <string name="splash_picked">Auto-picked message</string>
     <string name="perm_denied">Notifications denied — backup alerts disabled. Tap to retry.</string>
-    <string name="queued_pending">Message queued as PENDING (auto-picked &amp; validated on next launch).</string>
+    <string name="queued_pending">Message queued as PENDING. It will be checked when the home screen opens.</string>
     <string name="last_backup_prefix">Last backup: %1$s</string>
     <string name="char_count_format">%1$d / 160 chars</string>
     <string name="recipients_all">Recipients: %1$d (all contacts)</string>
