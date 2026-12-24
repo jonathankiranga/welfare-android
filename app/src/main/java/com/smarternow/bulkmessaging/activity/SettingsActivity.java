@@ -5,11 +5,11 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Switch;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.materialswitch.MaterialSwitch;
 import com.smarternow.bulkmessaging.R;
 import com.smarternow.bulkmessaging.service.AfricaTalkingService;
 import com.smarternow.bulkmessaging.service.PwaSyncService;
@@ -25,7 +25,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private EditText etUsername, etApiKey, etSenderId;
     private EditText etPwaUrl, etOtp;
-    private MaterialSwitch swSandbox, swAutoSend;
+    private Switch swSandbox, swAutoSend;
     private MaterialButton btnSave, btnTest, btnEdit;
     private MaterialButton btnSyncNow, btnPushToPwa;
     private MaterialButton btnDeviceRegister, btnDeviceRequestOtp, btnDeviceTransfer;
@@ -53,14 +53,6 @@ public class SettingsActivity extends AppCompatActivity {
         etOtp = findViewById(R.id.etOtp);
         swSandbox = findViewById(R.id.swSandbox);
         swAutoSend = findViewById(R.id.swAutoSend);
-        // SwitchCompat may attempt to measure ON/OFF thumb labels on some Android 15
-        // builds. Supply non-null labels explicitly before the first measure pass.
-        swSandbox.setTextOn("ON");
-        swSandbox.setTextOff("OFF");
-        swAutoSend.setTextOn("ON");
-        swAutoSend.setTextOff("OFF");
-        swSandbox.setShowText(false);
-        swAutoSend.setShowText(false);
         btnSave = findViewById(R.id.btnSaveSettings);
         btnTest = findViewById(R.id.btnTestConnection);
         btnEdit = findViewById(R.id.btnEditSettings);
