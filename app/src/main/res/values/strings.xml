@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Smarternow Bulk Messaging</string>
+    <string name="app_name">Welfare Messaging App</string>
 
-    <string name="splash_tagline">Auto-pick • Validate • Send</string>
+    <string name="splash_tagline">Powered by Smarternow</string>
     <string name="splash_auto_pick">Auto-pick</string>
     <string name="splash_recipient_summary">Preparing your dashboard…</string>
 
-    <string name="dashboard_title">Smarternow Dashboard</string>
+    <string name="dashboard_title">Welfare Messaging App</string>
     <string name="dashboard_subtitle">Bulk SMS via Africa\x27s Talking</string>
     <string name="total_contacts">Total contacts</string>
     <string name="total_groups">Total groups</string>
