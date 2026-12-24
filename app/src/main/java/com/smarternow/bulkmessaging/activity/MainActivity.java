@@ -75,7 +75,9 @@ public class MainActivity extends AppCompatActivity {
 
         // Queue validation and optional auto-send belong to the operational
         // home screen, not the branding-only splash screen.
-        new StartupQueueProcessor(this, this::refreshDashboard).process();
+        new StartupQueueProcessor(this, () -> {
+            if (!isFinishing() && !isDestroyed()) refreshDashboard();
+        }).process();
     }
 
     private void showPendingCrashReport() {
