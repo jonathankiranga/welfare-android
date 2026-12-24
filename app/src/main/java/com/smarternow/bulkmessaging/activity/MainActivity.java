@@ -116,7 +116,7 @@ public class MainActivity extends AppCompatActivity {
             email.setType("text/plain");
             email.putExtra(Intent.EXTRA_EMAIL,
                     new String[]{"jonathankiranga@smarternowhosting.co.ke"});
-            email.putExtra(Intent.EXTRA_SUBJECT, "Smarternow Bulk Messaging crash report");
+            email.putExtra(Intent.EXTRA_SUBJECT, "Welfare Messaging App crash report");
             email.putExtra(Intent.EXTRA_TEXT, "The crash report is attached.\n\n"
                     + "Please review the attached diagnostic report.");
             email.putExtra(Intent.EXTRA_STREAM, reportUri);
