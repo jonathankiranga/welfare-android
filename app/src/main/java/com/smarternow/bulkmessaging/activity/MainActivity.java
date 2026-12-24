@@ -30,7 +30,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Dashboard / Home page shown after the splash gate.
+ * Dashboard / Home page shown after the branding splash.
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -72,6 +72,10 @@ public class MainActivity extends AppCompatActivity {
         refreshDashboard();
         refreshLastSyncLabel();
         showPendingCrashReport();
+
+        // Queue validation and optional auto-send belong to the operational
+        // home screen, not the branding-only splash screen.
+        new StartupQueueProcessor(this, this::refreshDashboard).process();
     }
 
     private void showPendingCrashReport() {
