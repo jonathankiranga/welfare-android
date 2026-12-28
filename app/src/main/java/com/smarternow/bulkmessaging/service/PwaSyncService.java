@@ -28,7 +28,7 @@ import okhttp3.Response;
 /**
  * PwaSyncService — local-first contact backup and initial contact import.
  * Android remains usable offline; sync carries active and archived records by remoteId.
- * Reads from /api/contacts.json?since= and pushes via /api/contacts/upsert.
+ * Pulls a full contact snapshot from /api/contacts.json and pushes via /api/contacts/upsert.
  */
 public class PwaSyncService {
 
@@ -55,8 +55,8 @@ public class PwaSyncService {
     private String base(){ return prefs.getPwaUrl().replaceAll("/api/?$",""); }
 
     public void pull(SyncCallback cb){
-        long since = prefs.getLastPwaSync();
-        String url = base() + "/api/contacts.json?since="+since;
+        // Always request the complete server contact snapshot; no since/checkpoint filter.
+        String url = base() + "/api/contacts.json";
         Request req = new Request.Builder().url(url).get()
                 .header("X-Device-Token", prefs.getDeviceToken())
                 .build();
@@ -70,6 +70,9 @@ public class PwaSyncService {
                         JSONObject root=new JSONObject(raw);
                         JSONArray groups = root.optJSONArray("groups");
                         JSONArray contacts = root.optJSONArray("contacts");
+                        if (groups == null || contacts == null) {
+                            throw new IllegalStateException("PWA returned an incomplete contact response.");
+                        }
                         AppDatabase db = AppDatabase.getInstance(ctx);
                         db.runInTransaction(()->{
                             try{
@@ -128,7 +131,6 @@ public class PwaSyncService {
                                         }
                                     }
                                 }
-                                prefs.setLastPwaSync(System.currentTimeMillis());
                             } catch(Exception e){ throw new RuntimeException(e); }
                         });
                         postOk(cb, "Pulled "+ (groups!=null?groups.length():0)+" groups, "+(contacts!=null?contacts.length():0)+" contacts");
