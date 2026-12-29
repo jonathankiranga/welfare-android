@@ -7,6 +7,7 @@ import android.os.Looper;
 import com.smarternow.bulkmessaging.database.AppDatabase;
 import com.smarternow.bulkmessaging.model.Contact;
 import com.smarternow.bulkmessaging.model.Group;
+import com.smarternow.bulkmessaging.model.TenantMetadata;
 import com.smarternow.bulkmessaging.util.PrefsManager;
 
 import org.json.JSONArray;
@@ -86,6 +87,16 @@ public class PwaSyncService {
                         AppDatabase db = AppDatabase.getInstance(ctx);
                         db.runInTransaction(()->{
                             try{
+                                TenantMetadata localTenant = db.tenantMetadataDao().getTenant();
+                                if (localTenant == null) {
+                                    boolean hasLocalData = !db.contactDao().getAllContactsIncludingArchived().isEmpty() || !db.groupDao().getAllGroupsIncludingArchived().isEmpty();
+                                    if (hasLocalData && !prefs.isLegacyTenantBinding()) {
+                                        throw new SecurityException("Existing local data has no organisation identity. It will not be assigned to a new tenant automatically.");
+                                    }
+                                    db.tenantMetadataDao().save(new TenantMetadata(1, serverTenantId, tenant.optString("name", prefs.getTenantName()), System.currentTimeMillis()));
+                                } else if (!serverTenantId.equals(localTenant.getTenantId())) {
+                                    throw new SecurityException("Local database belongs to a different organisation. No records were changed.");
+                                }
                                 if(groups!=null){
                                     for(int i=0;i<groups.length();i++){
                                         JSONObject g=groups.getJSONObject(i);
@@ -143,6 +154,7 @@ public class PwaSyncService {
                                 }
                             } catch(Exception e){ throw new RuntimeException(e); }
                         });
+                        prefs.setLegacyTenantBinding(false);
                         prefs.setLastPwaSync(System.currentTimeMillis());
                         postOk(cb, "Pulled "+ (groups!=null?groups.length():0)+" groups, "+(contacts!=null?contacts.length():0)+" contacts for "+prefs.getTenantName());
                     }catch(Exception e){ postFail(cb, e.getMessage());}
