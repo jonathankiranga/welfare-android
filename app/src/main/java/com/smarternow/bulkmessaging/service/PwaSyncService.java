@@ -167,15 +167,10 @@ public class PwaSyncService {
         exec.execute(()->{
             try{
                 AppDatabase db=AppDatabase.getInstance(ctx);
-                java.util.List<Group> groups=db.groupDao().getAllGroupsIncludingArchived();
+                // Groups are managed by the PWA. A device may update contacts
+                // and their groupRemoteId, but cannot administer group records.
                 JSONObject payload=new JSONObject();
                 JSONArray jGroups=new JSONArray();
-                for(Group g: groups){
-                    JSONObject jo=new JSONObject();
-                    jo.put("remoteId", g.getRemoteId()); jo.put("name", g.getName());
-                    jo.put("description", g.getDescription()); jo.put("updatedAt", g.getUpdatedAt());
-                    jo.put("archived", g.isArchived()?1:0); jGroups.put(jo);
-                }
                 JSONArray jContacts=new JSONArray();
                 java.util.List<Contact> all = db.contactDao().getAllContactsIncludingArchived();
                 for(Contact c: all){
@@ -195,7 +190,7 @@ public class PwaSyncService {
                     @Override public void onFailure(Call c, IOException e){ postFail(cb,e.getMessage());}
                     @Override public void onResponse(Call c, Response r) throws IOException{
                         String raw=r.body()!=null?r.body().string():"";
-                        if(r.isSuccessful()) postOk(cb,"Pushed "+jGroups.length()+" groups, "+jContacts.length()+" contacts");
+                        if(r.isSuccessful()) postOk(cb,"Pushed "+jContacts.length()+" contacts; organisation groups remain managed by the PWA");
                         else postFail(cb, raw);
                     }
                 });
