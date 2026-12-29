@@ -6,7 +6,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 
-import com.smarternow.bulkmessaging.service.AfricaTalkingService;
+import com.smarternow.bulkmessaging.database.AppDatabase;
+import com.smarternow.bulkmessaging.model.TenantMetadata;
 
 import org.json.JSONObject;
 
@@ -93,9 +94,17 @@ public class DeviceBindingManager {
                         String tenantName = tenant != null ? tenant.optString("name", "") : "";
                         if (token.isEmpty() || tenantId.isEmpty() || tenantName.isEmpty())
                             throw new IllegalStateException("The server did not return a valid organisation binding. No local binding was saved.");
+                        boolean legacyBinding = root.optBoolean("legacy_binding", false);
+                        AppDatabase localDb = AppDatabase.getInstance(ctx);
+                        TenantMetadata localTenant = localDb.tenantMetadataDao().getTenant();
+                        if (localTenant != null && !tenantId.equals(localTenant.getTenantId()))
+                            throw new IllegalStateException("This phone still contains data for another organisation. Clear the app data before registering it to this organisation.");
+                        if (localTenant == null && !legacyBinding &&
+                                (!localDb.contactDao().getAllContactsIncludingArchived().isEmpty() || !localDb.groupDao().getAllGroupsIncludingArchived().isEmpty()))
+                            throw new IllegalStateException("This phone contains unassigned local contacts or groups. Clear the app data before registering it to a new organisation.");
                         prefs.setDeviceToken(token);
                         prefs.saveTenantIdentity(tenantId, tenantName);
-                        prefs.setLegacyTenantBinding(root.optBoolean("legacy_binding", false));
+                        prefs.setLegacyTenantBinding(legacyBinding);
                         prefs.setDeviceBound(true);
                         postBound(cb, token, tenantId, tenantName);
                     } catch (Exception e) { postFail(cb, e.getMessage()); }
