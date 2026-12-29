@@ -148,7 +148,7 @@ public class PwaSyncService {
                                                 Group pg=new Group(grId,"Unknown","",updatedAt,false);
                                                 localGroupId=db.groupDao().insert(pg);
                                             }
-                                            Contact nc=new Contact(remoteId,name,phone,localGroupId,grId,updatedAt,archived);
+                                            Contact nc=new Contact(remoteId,name,phone,localGroupId,grId.isEmpty()?null:grId,updatedAt,archived);
                                             db.contactDao().insert(nc);
                                         }
                                     }
