@@ -124,7 +124,8 @@ public class PwaSyncService {
                                         String remoteId=co.optString("remoteId");
                                         String name=co.optString("name");
                                         String phone=co.optString("phoneNumber");
-                                        String grId=co.optString("groupRemoteId");
+                                        Object groupValue=co.opt("groupRemoteId");
+                                        String grId=(groupValue==null || JSONObject.NULL.equals(groupValue)) ? "" : String.valueOf(groupValue);
                                         long updatedAt=co.optLong("updatedAt", System.currentTimeMillis());
                                         boolean archived=co.optInt("archived",0)==1;
                                         Contact existing=db.contactDao().getContactByRemoteId(remoteId);
@@ -136,8 +137,8 @@ public class PwaSyncService {
                                         if(existing!=null){
                                             if(updatedAt > existing.getUpdatedAt()){
                                                 existing.setName(name); existing.setPhoneNumber(phone);
-                                                if(localGroupId!=-1) existing.setGroupId(localGroupId);
-                                                existing.setGroupRemoteId(grId);
+                                                existing.setGroupId(localGroupId);
+                                                existing.setGroupRemoteId(grId.isEmpty()?null:grId);
                                                 existing.setUpdatedAt(updatedAt); existing.setArchived(archived);
                                                 db.contactDao().update(existing);
                                             }
@@ -182,7 +183,8 @@ public class PwaSyncService {
                 for(Contact c: all){
                     JSONObject jo=new JSONObject();
                     jo.put("remoteId", c.getRemoteId()); jo.put("name", c.getName());
-                    jo.put("phoneNumber", c.getPhoneNumber()); jo.put("groupRemoteId", c.getGroupRemoteId());
+                    jo.put("phoneNumber", c.getPhoneNumber());
+                    jo.put("groupRemoteId", c.getGroupRemoteId()==null ? JSONObject.NULL : c.getGroupRemoteId());
                     jo.put("updatedAt", c.getUpdatedAt()); jo.put("archived", c.isArchived()?1:0);
                     jContacts.put(jo);
                 }
