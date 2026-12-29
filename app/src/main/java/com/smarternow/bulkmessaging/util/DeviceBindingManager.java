@@ -32,7 +32,7 @@ public class DeviceBindingManager {
 
     public interface BindingCallback {
         void onBound(String deviceToken, String tenantId, String tenantName);
-        void onAlreadyBound();
+        void onAlreadyBound(boolean canRequestOtp);
         void onFailure(String err);
     }
     public interface OtpCallback {
@@ -102,7 +102,7 @@ public class DeviceBindingManager {
                 } else if (r.code()==409) {
                     try {
                         JSONObject error = new JSONObject(raw);
-                        if ("DEVICE_ALREADY_BOUND".equals(error.optString("code"))) postAlreadyBound(cb);
+                        if ("DEVICE_ALREADY_BOUND".equals(error.optString("code"))) postAlreadyBound(cb, error.optBoolean("canRequestOtp", false));
                         else postFail(cb, error.optString("error", raw));
                     } catch (Exception e) { postFail(cb, raw); }
                 } else postFail(cb, raw);
@@ -141,7 +141,7 @@ public class DeviceBindingManager {
     }
 
     private void postBound(BindingCallback cb,String t,String tenantId,String tenantName){ main.post(()->cb.onBound(t,tenantId,tenantName));}
-    private void postAlreadyBound(BindingCallback cb){ main.post(cb::onAlreadyBound);}
+    private void postAlreadyBound(BindingCallback cb,boolean canRequestOtp){ main.post(()->cb.onAlreadyBound(canRequestOtp));}
     private void postFail(BindingCallback cb,String e){ main.post(()->cb.onFailure(e));}
     private void postOtpSent(OtpCallback cb){ main.post(cb::onSent);}
     private void postOtpFail(OtpCallback cb,String e){ main.post(()->cb.onFailure(e));}
