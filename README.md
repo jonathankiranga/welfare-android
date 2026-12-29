@@ -59,3 +59,13 @@ One installation is bound to one organisation; there is no tenant switcher.
 - The app remains local-first and can use its already stored tenant data offline.
 
 Room schema version 4 adds tenant metadata through a non-destructive migration from version 3. Existing contact, group, message and recipient tables are retained. Do not use app-data clearing as an ordinary tenant switch; tenant reassignment must be an explicit server-authorised reset process.
+
+### Explicit tenant reassignment
+
+A normal registration cannot move an installation to another organisation. The current
+organisation's PWA administrator must first revoke the device binding. The phone owner
+must then use Android Settings → Apps → Welfare Messaging App → Storage → Clear data.
+This removes the old tenant's local contacts, groups, message history, pending work,
+device token, tenant identity and saved Africa's Talking credentials. The destination
+organisation's administrator then supplies a new registration code. This is deliberately
+a destructive, explicit reset; it is not a tenant switcher.
