@@ -95,6 +95,7 @@ public class DeviceBindingManager {
                             throw new IllegalStateException("The server did not return a valid organisation binding. No local binding was saved.");
                         prefs.setDeviceToken(token);
                         prefs.saveTenantIdentity(tenantId, tenantName);
+                        prefs.setLegacyTenantBinding(root.optBoolean("legacy_binding", false));
                         prefs.setDeviceBound(true);
                         postBound(cb, token, tenantId, tenantName);
                     } catch (Exception e) { postFail(cb, e.getMessage()); }
@@ -129,7 +130,7 @@ public class DeviceBindingManager {
             @Override public void onResponse(Call c, Response r) throws IOException{
                 String raw=r.body()!=null?r.body().string():"";
                 if(r.isSuccessful()){
-                    try{ String t=new JSONObject(raw).optString("device_token"); prefs.setDeviceToken(t); prefs.setDeviceBound(true); postTransferred(cb,t);}catch(Exception e){postTransferFail(cb,e.getMessage());}
+                    try{ JSONObject root=new JSONObject(raw); String t=root.optString("device_token"); JSONObject tenant=root.optJSONObject("tenant"); if(tenant==null||tenant.optString("id","").isEmpty()) throw new IllegalStateException("The server did not return tenant identity."); prefs.setDeviceToken(t); prefs.saveTenantIdentity(tenant.optString("id"),tenant.optString("name","")); prefs.setLegacyTenantBinding(false); prefs.setDeviceBound(true); postTransferred(cb,t);}catch(Exception e){postTransferFail(cb,e.getMessage());}
                 } else postTransferFail(cb, raw);
             }
         });
