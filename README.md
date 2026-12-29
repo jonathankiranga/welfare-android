@@ -69,3 +69,4 @@ This removes the old tenant's local contacts, groups, message history, pending w
 device token, tenant identity and saved Africa's Talking credentials. The destination
 organisation's administrator then supplies a new registration code. This is deliberately
 a destructive, explicit reset; it is not a tenant switcher.
+Device ID, device token and tenant identity are stored in a separate SharedPreferences file that is intentionally excluded from Android Auto Backup and device-to-device restore. Existing installations migrate these keys only when the stored Android ID suffix matches the current phone; a restored token is never accepted as a new phone's binding.
