@@ -17,9 +17,9 @@ import com.smarternow.bulkmessaging.util.DeviceBindingManager;
 import com.smarternow.bulkmessaging.util.PrefsManager;
 
 /**
- * Gateway + PWA + Device lock configuration.
- * PWA at welfare-pwa.onrender.com is source of truth, Android is single APK lock
- * via device binding (OTP self-service), archive-only, TiDB MySQL.
+ * Gateway + PWA + single-tenant device configuration.
+ * The PWA owns shared contacts and groups; this installation is bound to one
+ * organisation and validates that identity before synchronisation.
  */
 public class SettingsActivity extends AppCompatActivity {
 
