@@ -100,7 +100,11 @@ public class DeviceBindingManager {
                         postBound(cb, token, tenantId, tenantName);
                     } catch (Exception e) { postFail(cb, e.getMessage()); }
                 } else if (r.code()==409) {
-                    postAlreadyBound(cb);
+                    try {
+                        JSONObject error = new JSONObject(raw);
+                        if ("DEVICE_ALREADY_BOUND".equals(error.optString("code"))) postAlreadyBound(cb);
+                        else postFail(cb, error.optString("error", raw));
+                    } catch (Exception e) { postFail(cb, raw); }
                 } else postFail(cb, raw);
             }
         });
