@@ -24,12 +24,12 @@ import com.smarternow.bulkmessaging.util.PrefsManager;
 public class SettingsActivity extends AppCompatActivity {
 
     private EditText etUsername, etApiKey, etSenderId;
-    private EditText etPwaUrl, etOtp;
+    private EditText etPwaUrl, etOtp, etRegistrationCode;
     private Switch swSandbox, swAutoSend;
     private MaterialButton btnSave, btnTest, btnEdit;
     private MaterialButton btnSyncNow, btnPushToPwa;
     private MaterialButton btnDeviceRegister, btnDeviceRequestOtp, btnDeviceTransfer;
-    private TextView tvLockStatus, tvLastSync, tvDeviceStatus;
+    private TextView tvLockStatus, tvLastSync, tvDeviceStatus, tvTenantStatus;
 
     private PrefsManager prefs;
     private DeviceBindingManager deviceBinding;
@@ -51,6 +51,7 @@ public class SettingsActivity extends AppCompatActivity {
         etSenderId = findViewById(R.id.etSenderId);
         etPwaUrl = findViewById(R.id.etPwaUrl);
         etOtp = findViewById(R.id.etOtp);
+        etRegistrationCode = findViewById(R.id.etRegistrationCode);
         swSandbox = findViewById(R.id.swSandbox);
         swAutoSend = findViewById(R.id.swAutoSend);
         btnSave = findViewById(R.id.btnSaveSettings);
@@ -64,6 +65,7 @@ public class SettingsActivity extends AppCompatActivity {
         tvLockStatus = findViewById(R.id.tvLockStatus);
         tvLastSync = findViewById(R.id.tvLastSync);
         tvDeviceStatus = findViewById(R.id.tvDeviceStatus);
+        tvTenantStatus = findViewById(R.id.tvTenantStatus);
 
         loadCurrentValues();
         setupCredentialWatchers();
@@ -177,6 +179,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void refreshDeviceStatus() {
+        tvTenantStatus.setText(prefs.hasTenantBinding() ? "Organisation: " + prefs.getTenantName() : "Organisation: not registered");
         if (prefs.isDeviceBound() && !prefs.getDeviceToken().isEmpty()) {
             tvDeviceStatus.setText(getString(R.string.device_status_bound));
             tvDeviceStatus.setTextColor(getColor(R.color.validation_green));
@@ -242,12 +245,13 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void doDeviceRegister() {
         btnDeviceRegister.setEnabled(false);
-        deviceBinding.register(new DeviceBindingManager.BindingCallback() {
-            @Override public void onBound(String t) {
+        deviceBinding.register(etRegistrationCode.getText().toString().trim(), new DeviceBindingManager.BindingCallback() {
+            @Override public void onBound(String t, String tenantId, String tenantName) {
+                etRegistrationCode.setText("");
                 btnDeviceRegister.setEnabled(true);
                 refreshDeviceStatus();
                 new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
-                        .setTitle(getString(R.string.device_status_bound))
+                        .setTitle("Organisation registered: " + tenantName)
                         .setMessage(getString(R.string.device_transferred))
                         .setPositiveButton(getString(R.string.dialog_positive_ok), null).show();
             }
