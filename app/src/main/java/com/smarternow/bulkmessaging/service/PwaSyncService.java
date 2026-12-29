@@ -168,6 +168,11 @@ public class PwaSyncService {
         exec.execute(()->{
             try{
                 AppDatabase db=AppDatabase.getInstance(ctx);
+                TenantMetadata dbTenant=db.tenantMetadataDao().getTenant();
+                if(dbTenant==null || !prefs.getTenantId().equals(dbTenant.getTenantId())) {
+                    postFail(cb, "Local database organisation is not verified. Download the full organisation snapshot before uploading contacts.");
+                    return;
+                }
                 // Groups are managed by the PWA. A device may update contacts
                 // and their groupRemoteId, but cannot administer group records.
                 JSONObject payload=new JSONObject();
