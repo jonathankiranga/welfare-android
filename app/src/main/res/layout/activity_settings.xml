@@ -276,6 +276,14 @@
             android:textColor="@color/text_primary"
             android:textSize="12sp" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Enter the one-time code issued by your organisation administrator. The existing Kiriiti installation can leave this blank to recover its current binding."
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+
         <EditText
             android:id="@+id/etRegistrationCode"
             android:layout_width="match_parent"
