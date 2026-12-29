@@ -31,7 +31,7 @@ import okhttp3.Response;
 public class DeviceBindingManager {
 
     public interface BindingCallback {
-        void onBound(String deviceToken);
+        void onBound(String deviceToken, String tenantId, String tenantName);
         void onAlreadyBound();
         void onFailure(String err);
     }
@@ -70,29 +70,40 @@ public class DeviceBindingManager {
         return id;
     }
 
-    public void register(BindingCallback cb) {
+    public void register(String registrationCode, BindingCallback cb) {
         String url = prefs.getPwaUrl().replaceAll("/api/?$", "") + "/api/device/register";
         String deviceId = getOrCreateDeviceId();
-        RequestBody body = RequestBody.create("{\"device_id\":\""+deviceId+"\"}", MediaType.parse("application/json"));
-        Request req = new Request.Builder().url(url).post(body)
-                .header("Content-Type", "application/json").build();
+        JSONObject payload = new JSONObject();
+        try {
+            payload.put("device_id", deviceId);
+            if (registrationCode != null && !registrationCode.trim().isEmpty()) payload.put("registration_code", registrationCode.trim());
+        } catch (Exception e) { postFail(cb, e.getMessage()); return; }
+        RequestBody body = RequestBody.create(payload.toString(), MediaType.parse("application/json"));
+        Request req = new Request.Builder().url(url).post(body).header("Content-Type", "application/json").build();
         client.newCall(req).enqueue(new Callback() {
             @Override public void onFailure(Call c, IOException e) { postFail(cb, e.getMessage()); }
             @Override public void onResponse(Call c, Response r) throws IOException {
-                String raw = r.body()!=null? r.body().string() : "";
+                String raw = r.body()!=null ? r.body().string() : "";
                 if (r.isSuccessful()) {
                     try {
-                        String token = new JSONObject(raw).optString("device_token");
-                        prefs.setDeviceToken(token); prefs.setDeviceBound(true);
-                        postBound(cb, token);
-                    } catch (Exception e){ postFail(cb, e.getMessage()); }
-                } else if (r.code()==403) {
+                        JSONObject root = new JSONObject(raw);
+                        String token = root.optString("device_token", "");
+                        JSONObject tenant = root.optJSONObject("tenant");
+                        String tenantId = tenant != null ? tenant.optString("id", "") : "";
+                        String tenantName = tenant != null ? tenant.optString("name", "") : "";
+                        if (token.isEmpty() || tenantId.isEmpty() || tenantName.isEmpty())
+                            throw new IllegalStateException("The server did not return a valid organisation binding. No local binding was saved.");
+                        prefs.setDeviceToken(token);
+                        prefs.saveTenantIdentity(tenantId, tenantName);
+                        prefs.setDeviceBound(true);
+                        postBound(cb, token, tenantId, tenantName);
+                    } catch (Exception e) { postFail(cb, e.getMessage()); }
+                } else if (r.code()==403 || r.code()==409) {
                     postAlreadyBound(cb);
                 } else postFail(cb, raw);
             }
         });
     }
-
     public void requestOtp(OtpCallback cb){
         String url = prefs.getPwaUrl().replaceAll("/api/?$", "") + "/api/device/request-otp";
         String deviceId = getOrCreateDeviceId();
@@ -124,7 +135,7 @@ public class DeviceBindingManager {
         });
     }
 
-    private void postBound(BindingCallback cb,String t){ main.post(()->cb.onBound(t));}
+    private void postBound(BindingCallback cb,String t,String tenantId,String tenantName){ main.post(()->cb.onBound(t,tenantId,tenantName));}
     private void postAlreadyBound(BindingCallback cb){ main.post(cb::onAlreadyBound);}
     private void postFail(BindingCallback cb,String e){ main.post(()->cb.onFailure(e));}
     private void postOtpSent(OtpCallback cb){ main.post(cb::onSent);}
