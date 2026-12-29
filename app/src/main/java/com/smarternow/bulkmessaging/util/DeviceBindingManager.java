@@ -24,9 +24,9 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 /**
- * DeviceBindingManager — enforces single-APK lock (one user, one device).
- * First install that POSTs to /api/device/register with X-API-Key binds.
- * Later clones get 403 DEVICE_ALREADY_BOUND and must do self-service OTP.
+ * DeviceBindingManager — binds each Android installation to exactly one tenant.
+ * New installations register with a tenant-specific invitation code. The
+ * migrated Kiriiti installation can recover its existing legacy binding.
  */
 public class DeviceBindingManager {
 
