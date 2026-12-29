@@ -27,6 +27,8 @@ public class PrefsManager {
     private static final String KEY_DEVICE_TOKEN = "device_token";
     private static final String KEY_LAST_PWA_SYNC = "last_pwa_sync";
     private static final String KEY_DEVICE_BOUND = "device_bound";
+    private static final String KEY_TENANT_ID = "tenant_id";
+    private static final String KEY_TENANT_NAME = "tenant_name";
 
     private final SharedPreferences prefs;
 
@@ -114,6 +116,13 @@ public class PrefsManager {
 
     public void setDeviceBound(boolean bound) { prefs.edit().putBoolean(KEY_DEVICE_BOUND, bound).apply(); }
     public boolean isDeviceBound() { return prefs.getBoolean(KEY_DEVICE_BOUND, false); }
+
+    public void saveTenantIdentity(String tenantId, String tenantName) {
+        prefs.edit().putString(KEY_TENANT_ID, tenantId).putString(KEY_TENANT_NAME, tenantName).apply();
+    }
+    public String getTenantId() { return prefs.getString(KEY_TENANT_ID, ""); }
+    public String getTenantName() { return prefs.getString(KEY_TENANT_NAME, ""); }
+    public boolean hasTenantBinding() { return !getTenantId().trim().isEmpty() && !getDeviceToken().trim().isEmpty(); }
 
     public void setLastPwaSync(long ts) { prefs.edit().putLong(KEY_LAST_PWA_SYNC, ts).apply(); }
     public long getLastPwaSync() { return prefs.getLong(KEY_LAST_PWA_SYNC, 0); }
