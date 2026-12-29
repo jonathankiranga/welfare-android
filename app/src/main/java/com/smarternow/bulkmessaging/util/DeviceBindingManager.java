@@ -99,7 +99,7 @@ public class DeviceBindingManager {
                         prefs.setDeviceBound(true);
                         postBound(cb, token, tenantId, tenantName);
                     } catch (Exception e) { postFail(cb, e.getMessage()); }
-                } else if (r.code()==403 || r.code()==409) {
+                } else if (r.code()==409) {
                     postAlreadyBound(cb);
                 } else postFail(cb, raw);
             }
