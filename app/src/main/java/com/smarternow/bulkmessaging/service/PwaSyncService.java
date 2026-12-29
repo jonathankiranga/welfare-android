@@ -7,6 +7,7 @@ import android.os.Looper;
 import com.smarternow.bulkmessaging.database.AppDatabase;
 import com.smarternow.bulkmessaging.model.Contact;
 import com.smarternow.bulkmessaging.model.Group;
+import com.smarternow.bulkmessaging.model.TenantMetadata;
 import com.smarternow.bulkmessaging.util.PrefsManager;
 
 import org.json.JSONArray;
@@ -55,6 +56,7 @@ public class PwaSyncService {
     private String base(){ return prefs.getPwaUrl().replaceAll("/api/?$",""); }
 
     public void pull(SyncCallback cb){
+        if (!prefs.hasTenantBinding()) { postFail(cb, "This installation is not bound to an organisation. Register it in Settings before syncing."); return; }
         // Always request the complete server contact snapshot; no since/checkpoint filter.
         String url = base() + "/api/contacts.json";
         Request req = new Request.Builder().url(url).get()
@@ -73,9 +75,28 @@ public class PwaSyncService {
                         if (groups == null || contacts == null) {
                             throw new IllegalStateException("PWA returned an incomplete contact response.");
                         }
+                        JSONObject tenant = root.optJSONObject("tenant");
+                        String serverTenantId = tenant != null ? tenant.optString("id", "") : "";
+                        String localTenantId = prefs.getTenantId();
+                        if (serverTenantId.isEmpty()) {
+                            throw new SecurityException("PWA response has no tenant identity. No local data was changed.");
+                        }
+                        if (localTenantId.isEmpty() || !localTenantId.equals(serverTenantId)) {
+                            throw new SecurityException("Organisation mismatch. This device is bound to a different organisation; no local data was changed.");
+                        }
                         AppDatabase db = AppDatabase.getInstance(ctx);
                         db.runInTransaction(()->{
                             try{
+                                TenantMetadata localTenant = db.tenantMetadataDao().getTenant();
+                                if (localTenant == null) {
+                                    boolean hasLocalData = !db.contactDao().getAllContactsIncludingArchived().isEmpty() || !db.groupDao().getAllGroupsIncludingArchived().isEmpty();
+                                    if (hasLocalData && !prefs.isLegacyTenantBinding()) {
+                                        throw new SecurityException("Existing local data has no organisation identity. It will not be assigned to a new tenant automatically.");
+                                    }
+                                    db.tenantMetadataDao().save(new TenantMetadata(1, serverTenantId, tenant.optString("name", prefs.getTenantName()), System.currentTimeMillis()));
+                                } else if (!serverTenantId.equals(localTenant.getTenantId())) {
+                                    throw new SecurityException("Local database belongs to a different organisation. No records were changed.");
+                                }
                                 if(groups!=null){
                                     for(int i=0;i<groups.length();i++){
                                         JSONObject g=groups.getJSONObject(i);
@@ -103,7 +124,8 @@ public class PwaSyncService {
                                         String remoteId=co.optString("remoteId");
                                         String name=co.optString("name");
                                         String phone=co.optString("phoneNumber");
-                                        String grId=co.optString("groupRemoteId");
+                                        Object groupValue=co.opt("groupRemoteId");
+                                        String grId=(groupValue==null || JSONObject.NULL.equals(groupValue)) ? "" : String.valueOf(groupValue);
                                         long updatedAt=co.optLong("updatedAt", System.currentTimeMillis());
                                         boolean archived=co.optInt("archived",0)==1;
                                         Contact existing=db.contactDao().getContactByRemoteId(remoteId);
@@ -115,8 +137,8 @@ public class PwaSyncService {
                                         if(existing!=null){
                                             if(updatedAt > existing.getUpdatedAt()){
                                                 existing.setName(name); existing.setPhoneNumber(phone);
-                                                if(localGroupId!=-1) existing.setGroupId(localGroupId);
-                                                existing.setGroupRemoteId(grId);
+                                                existing.setGroupId(localGroupId);
+                                                existing.setGroupRemoteId(grId.isEmpty()?null:grId);
                                                 existing.setUpdatedAt(updatedAt); existing.setArchived(archived);
                                                 db.contactDao().update(existing);
                                             }
@@ -126,14 +148,16 @@ public class PwaSyncService {
                                                 Group pg=new Group(grId,"Unknown","",updatedAt,false);
                                                 localGroupId=db.groupDao().insert(pg);
                                             }
-                                            Contact nc=new Contact(remoteId,name,phone,localGroupId,grId,updatedAt,archived);
+                                            Contact nc=new Contact(remoteId,name,phone,localGroupId,grId.isEmpty()?null:grId,updatedAt,archived);
                                             db.contactDao().insert(nc);
                                         }
                                     }
                                 }
                             } catch(Exception e){ throw new RuntimeException(e); }
                         });
-                        postOk(cb, "Pulled "+ (groups!=null?groups.length():0)+" groups, "+(contacts!=null?contacts.length():0)+" contacts");
+                        prefs.setLegacyTenantBinding(false);
+                        prefs.setLastPwaSync(System.currentTimeMillis());
+                        postOk(cb, "Pulled "+ (groups!=null?groups.length():0)+" groups, "+(contacts!=null?contacts.length():0)+" contacts for "+prefs.getTenantName());
                     }catch(Exception e){ postFail(cb, e.getMessage());}
                 });
             }
@@ -141,24 +165,26 @@ public class PwaSyncService {
     }
 
     public void pushAll(SyncCallback cb){
+        if (!prefs.hasTenantBinding()) { postFail(cb, "This installation is not bound to an organisation. Register it in Settings before syncing."); return; }
         exec.execute(()->{
             try{
                 AppDatabase db=AppDatabase.getInstance(ctx);
-                java.util.List<Group> groups=db.groupDao().getAllGroupsIncludingArchived();
+                TenantMetadata dbTenant=db.tenantMetadataDao().getTenant();
+                if(dbTenant==null || !prefs.getTenantId().equals(dbTenant.getTenantId())) {
+                    postFail(cb, "Local database organisation is not verified. Download the full organisation snapshot before uploading contacts.");
+                    return;
+                }
+                // Groups are managed by the PWA. A device may update contacts
+                // and their groupRemoteId, but cannot administer group records.
                 JSONObject payload=new JSONObject();
                 JSONArray jGroups=new JSONArray();
-                for(Group g: groups){
-                    JSONObject jo=new JSONObject();
-                    jo.put("remoteId", g.getRemoteId()); jo.put("name", g.getName());
-                    jo.put("description", g.getDescription()); jo.put("updatedAt", g.getUpdatedAt());
-                    jo.put("archived", g.isArchived()?1:0); jGroups.put(jo);
-                }
                 JSONArray jContacts=new JSONArray();
                 java.util.List<Contact> all = db.contactDao().getAllContactsIncludingArchived();
                 for(Contact c: all){
                     JSONObject jo=new JSONObject();
                     jo.put("remoteId", c.getRemoteId()); jo.put("name", c.getName());
-                    jo.put("phoneNumber", c.getPhoneNumber()); jo.put("groupRemoteId", c.getGroupRemoteId());
+                    jo.put("phoneNumber", c.getPhoneNumber());
+                    jo.put("groupRemoteId", c.getGroupRemoteId()==null ? JSONObject.NULL : c.getGroupRemoteId());
                     jo.put("updatedAt", c.getUpdatedAt()); jo.put("archived", c.isArchived()?1:0);
                     jContacts.put(jo);
                 }
@@ -172,7 +198,7 @@ public class PwaSyncService {
                     @Override public void onFailure(Call c, IOException e){ postFail(cb,e.getMessage());}
                     @Override public void onResponse(Call c, Response r) throws IOException{
                         String raw=r.body()!=null?r.body().string():"";
-                        if(r.isSuccessful()) postOk(cb,"Pushed "+jGroups.length()+" groups, "+jContacts.length()+" contacts");
+                        if(r.isSuccessful()) postOk(cb,"Pushed "+jContacts.length()+" contacts; organisation groups remain managed by the PWA");
                         else postFail(cb, raw);
                     }
                 });
