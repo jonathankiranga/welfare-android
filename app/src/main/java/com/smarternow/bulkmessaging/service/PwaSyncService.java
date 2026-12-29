@@ -55,6 +55,7 @@ public class PwaSyncService {
     private String base(){ return prefs.getPwaUrl().replaceAll("/api/?$",""); }
 
     public void pull(SyncCallback cb){
+        if (!prefs.hasTenantBinding()) { postFail(cb, "This installation is not bound to an organisation. Register it in Settings before syncing."); return; }
         // Always request the complete server contact snapshot; no since/checkpoint filter.
         String url = base() + "/api/contacts.json";
         Request req = new Request.Builder().url(url).get()
@@ -72,6 +73,15 @@ public class PwaSyncService {
                         JSONArray contacts = root.optJSONArray("contacts");
                         if (groups == null || contacts == null) {
                             throw new IllegalStateException("PWA returned an incomplete contact response.");
+                        }
+                        JSONObject tenant = root.optJSONObject("tenant");
+                        String serverTenantId = tenant != null ? tenant.optString("id", "") : "";
+                        String localTenantId = prefs.getTenantId();
+                        if (serverTenantId.isEmpty()) {
+                            throw new SecurityException("PWA response has no tenant identity. No local data was changed.");
+                        }
+                        if (localTenantId.isEmpty() || !localTenantId.equals(serverTenantId)) {
+                            throw new SecurityException("Organisation mismatch. This device is bound to a different organisation; no local data was changed.");
                         }
                         AppDatabase db = AppDatabase.getInstance(ctx);
                         db.runInTransaction(()->{
@@ -133,7 +143,8 @@ public class PwaSyncService {
                                 }
                             } catch(Exception e){ throw new RuntimeException(e); }
                         });
-                        postOk(cb, "Pulled "+ (groups!=null?groups.length():0)+" groups, "+(contacts!=null?contacts.length():0)+" contacts");
+                        prefs.setLastPwaSync(System.currentTimeMillis());
+                        postOk(cb, "Pulled "+ (groups!=null?groups.length():0)+" groups, "+(contacts!=null?contacts.length():0)+" contacts for "+prefs.getTenantName());
                     }catch(Exception e){ postFail(cb, e.getMessage());}
                 });
             }
