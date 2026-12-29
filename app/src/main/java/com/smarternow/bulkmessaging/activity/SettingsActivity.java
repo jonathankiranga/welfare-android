@@ -255,14 +255,17 @@ public class SettingsActivity extends AppCompatActivity {
                         .setMessage(getString(R.string.device_transferred))
                         .setPositiveButton(getString(R.string.dialog_positive_ok), null).show();
             }
-            @Override public void onAlreadyBound() {
+            @Override public void onAlreadyBound(boolean canRequestOtp) {
                 btnDeviceRegister.setEnabled(true);
                 refreshDeviceStatus();
-                new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
+                androidx.appcompat.app.AlertDialog.Builder dialog = new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
                         .setTitle(getString(R.string.device_status_already_bound))
-                        .setMessage(getString(R.string.device_status_already_bound))
-                        .setPositiveButton(getString(R.string.device_request_otp), (d, w) -> doRequestOtp())
-                        .setNegativeButton(getString(R.string.dialog_negative_cancel), null).show();
+                        .setMessage(canRequestOtp
+                                ? "This installation is already bound to Kiriiti. You can use the existing OTP recovery process."
+                                : "This installation is already bound to this organisation. If its token has been lost, ask the organisation administrator to revoke the binding, then clear app data before registering again.")
+                        .setNegativeButton(getString(R.string.dialog_positive_ok), null);
+                if (canRequestOtp) dialog.setPositiveButton(getString(R.string.device_request_otp), (d, w) -> doRequestOtp());
+                dialog.show();
             }
             @Override public void onFailure(String e) {
                 btnDeviceRegister.setEnabled(true);
