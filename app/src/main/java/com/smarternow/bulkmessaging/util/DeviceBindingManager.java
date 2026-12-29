@@ -141,7 +141,7 @@ public class DeviceBindingManager {
             return "This phone still contains data for another organisation. Clear the app data before registering it to this organisation.";
         boolean hasLocalData = !localDb.contactDao().getAllContactsIncludingArchived().isEmpty() || !localDb.groupDao().getAllGroupsIncludingArchived().isEmpty();
         if (localTenant == null && hasLocalData &&
-                (!legacyBinding || !tenantId.equals(prefs.getTenantId())))
+                (!legacyBinding || (!prefs.getTenantId().isEmpty() && !tenantId.equals(prefs.getTenantId()))))
             return "This phone contains local contacts or groups without a matching organisation identity. Clear the app data before registering it to a new organisation.";
         return null;
     }
