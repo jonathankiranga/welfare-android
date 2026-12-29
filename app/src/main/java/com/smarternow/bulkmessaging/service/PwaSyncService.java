@@ -164,6 +164,7 @@ public class PwaSyncService {
     }
 
     public void pushAll(SyncCallback cb){
+        if (!prefs.hasTenantBinding()) { postFail(cb, "This installation is not bound to an organisation. Register it in Settings before syncing."); return; }
         exec.execute(()->{
             try{
                 AppDatabase db=AppDatabase.getInstance(ctx);
