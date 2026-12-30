@@ -59,7 +59,7 @@ public abstract class AppDatabase extends RoomDatabase {
     static final Migration MIGRATION_3_4 = new Migration(3, 4) {
         @Override
         public void migrate(SupportSQLiteDatabase db) {
-            db.execSQL("CREATE TABLE IF NOT EXISTS tenant_metadata (id INTEGER NOT NULL PRIMARY KEY, tenantId TEXT NOT NULL, tenantName TEXT NOT NULL, boundAt INTEGER NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS tenant_metadata (id INTEGER NOT NULL PRIMARY KEY, tenantId TEXT, tenantName TEXT, boundAt INTEGER NOT NULL)");
         }
     };
 
