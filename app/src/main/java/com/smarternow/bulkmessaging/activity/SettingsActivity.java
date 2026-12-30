@@ -94,27 +94,32 @@ public class SettingsActivity extends AppCompatActivity {
             String apiKey   = etApiKey.getText().toString().trim();
             String senderId = etSenderId.getText().toString().trim();
             String pwaUrl   = etPwaUrl.getText().toString().trim();
-            if (username.isEmpty() || apiKey.isEmpty()) {
-                android.widget.Toast.makeText(this, getString(R.string.username_api_required), android.widget.Toast.LENGTH_LONG).show();
+            if (!pwaUrl.isEmpty() && !isValidPwaUrl(pwaUrl)) {
+                etPwaUrl.setError("Enter a complete server address beginning with https://");
                 return;
             }
-            prefs.saveUsername(username);
-            prefs.saveApiKey(apiKey);
-            prefs.saveSenderId(senderId);
-            prefs.setAutoSendOnStart(swAutoSend.isChecked());
-            prefs.setUseSandbox(swSandbox.isChecked());
-            prefs.setPwaUrl(pwaUrl.isEmpty() ? "https://welfare-pwa.onrender.com/api" : pwaUrl);
-            prefs.setSetupDone(true);
-            if (prefs.isConnectionValidated()) {
-                android.widget.Toast.makeText(this, getString(R.string.saved_locked), android.widget.Toast.LENGTH_LONG).show();
-            } else {
-                android.widget.Toast.makeText(this, getString(R.string.saved_tap_test,
-                        swSandbox.isChecked() ? "Using SANDBOX — no real SMS will be billed." : "Using PRODUCTION gateway."),
-                        android.widget.Toast.LENGTH_LONG).show();
+            prefs.setPwaUrl(pwaUrl.isEmpty() ? "https://welfare-pwa.onrender.com/api" : normalisePwaUrl(pwaUrl));
+
+            boolean hasUsername = !username.isEmpty();
+            boolean hasApiKey = !apiKey.isEmpty();
+            if (hasUsername != hasApiKey) {
+                android.widget.Toast.makeText(this, "Enter both the messaging username and API key, or leave both blank.", android.widget.Toast.LENGTH_LONG).show();
+                return;
             }
+            if (hasUsername) {
+                prefs.saveUsername(username);
+                prefs.saveApiKey(apiKey);
+                prefs.saveSenderId(senderId);
+                prefs.setUseSandbox(swSandbox.isChecked());
+                prefs.setSetupDone(true);
+                if (!prefs.isConnectionValidated()) {
+                    android.widget.Toast.makeText(this, "Messaging details saved. Tap Test connection to verify them.", android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+            prefs.setAutoSendOnStart(swAutoSend.isChecked());
             applyLockState();
             refreshDeviceStatus();
-            if (prefs.isLocked()) return;
+            android.widget.Toast.makeText(this, "Settings saved.", android.widget.Toast.LENGTH_SHORT).show();
             finish();
         });
     }
@@ -154,9 +159,11 @@ public class SettingsActivity extends AppCompatActivity {
         etUsername.setEnabled(!isLocked);
         etApiKey.setEnabled(!isLocked);
         etSenderId.setEnabled(!isLocked);
-        etPwaUrl.setEnabled(!isLocked);
+        // Organisation connection is independent of messaging credentials.
+        // A welfare can change its PWA server without unlocking the SMS account.
+        etPwaUrl.setEnabled(true);
         swSandbox.setEnabled(!isLocked);
-        btnSave.setEnabled(!isLocked);
+        btnSave.setEnabled(true);
         btnTest.setEnabled(!isLocked);
         tvLockStatus.setVisibility(isLocked ? android.view.View.VISIBLE : android.view.View.GONE);
         btnEdit.setVisibility(isLocked ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -282,7 +289,17 @@ public class SettingsActivity extends AppCompatActivity {
         deviceBinding.requestOtp(new DeviceBindingManager.OtpCallback() {
             @Override public void onSent() {
                 btnDeviceRequestOtp.setEnabled(true);
-                android.widget.Toast.makeText(SettingsActivity.this, getString(R.string.otp_sent), android.widget.Toast.LENGTH_LONG).show();
+                android.widget.EditText otpInput = new android.widget.EditText(SettingsActivity.this);
+                otpInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                otpInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+                otpInput.setHint("6-digit code sent by your administrator");
+                new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
+                        .setTitle("Confirm device recovery")
+                        .setMessage("Enter the one-time code. It is used only to transfer this existing device binding.")
+                        .setView(otpInput)
+                        .setPositiveButton("Continue", (dialog, which) -> doTransfer(otpInput.getText().toString().trim()))
+                        .setNegativeButton("Cancel", null)
+                        .show();
             }
             @Override public void onFailure(String e) {
                 btnDeviceRequestOtp.setEnabled(true);
@@ -291,9 +308,8 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
-    private void doTransfer() {
-        String otp = etOtp.getText().toString().trim();
-        if (otp.length() != 6) {
+    private void doTransfer(String otp) {
+        if (otp == null || otp.trim().length() != 6) {
             android.widget.Toast.makeText(this, getString(R.string.otp_invalid), android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
@@ -313,6 +329,22 @@ public class SettingsActivity extends AppCompatActivity {
                         getString(R.string.otp_invalid) + ": " + e, android.widget.Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    private boolean isValidPwaUrl(String value) {
+        try {
+            java.net.URI uri = new java.net.URI(value.trim());
+            return ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                    && uri.getHost() != null && !uri.getHost().trim().isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String normalisePwaUrl(String value) {
+        String result = value.trim();
+        while (result.endsWith("/")) result = result.substring(0, result.length() - 1);
+        return result;
     }
 
     private void testConnection() {
