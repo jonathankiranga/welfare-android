@@ -147,7 +147,7 @@ public class SettingsActivity extends AppCompatActivity {
         etUsername.addTextChangedListener(invalidateWatcher);
         etApiKey.addTextChangedListener(invalidateWatcher);
         etSenderId.addTextChangedListener(invalidateWatcher);
-        etPwaUrl.addTextChangedListener(invalidateWatcher);
+        // Changing the organisation server does not invalidate SMS gateway credentials.
         swSandbox.setOnCheckedChangeListener((btn, checked) -> {
             if (suppressWatcher || isLocked) return;
             if (prefs.isConnectionValidated()) prefs.setConnectionValidated(false);
