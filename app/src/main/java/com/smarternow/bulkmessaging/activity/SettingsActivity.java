@@ -208,6 +208,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void doSyncNow() {
+        if (!saveOrganisationUrlFromField()) return;
         btnSyncNow.setEnabled(false);
         btnSyncNow.setText(getString(R.string.drive_backing));
         pwaSync.pull(new PwaSyncService.SyncCallback() {
@@ -234,6 +235,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void doPushToPwa() {
+        if (!saveOrganisationUrlFromField()) return;
         btnPushToPwa.setEnabled(false);
         btnPushToPwa.setText(getString(R.string.drive_backing));
         pwaSync.pushAll(new PwaSyncService.SyncCallback() {
@@ -259,6 +261,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void doDeviceRegister() {
+        if (!saveOrganisationUrlFromField()) return;
         String registrationCode = etRegistrationCode.getText().toString().trim();
         if (registrationCode.isEmpty() && !prefs.hasTenantBinding()) {
             new androidx.appcompat.app.AlertDialog.Builder(this)
@@ -346,6 +349,18 @@ public class SettingsActivity extends AppCompatActivity {
                         getString(R.string.otp_invalid) + ": " + e, android.widget.Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    private boolean saveOrganisationUrlFromField() {
+        String value = etPwaUrl.getText().toString().trim();
+        if (value.isEmpty()) value = "https://welfare-pwa.onrender.com/api";
+        if (!isValidPwaUrl(value)) {
+            etPwaUrl.setError("Enter a secure server address beginning with https://");
+            etPwaUrl.requestFocus();
+            return false;
+        }
+        prefs.setPwaUrl(normalisePwaUrl(value));
+        return true;
     }
 
     private boolean isValidPwaUrl(String value) {
