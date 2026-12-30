@@ -53,18 +53,24 @@ public class PrefsManager {
         try { androidId = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ANDROID_ID); }
         catch (Exception e) { androidId = null; }
         // Migrate only when the installation ID proves this is the same phone.
-        // A token restored onto another phone must never be reused.
-        if (oldDeviceId != null && !oldDeviceId.isEmpty() && androidId != null && oldDeviceId.endsWith("-" + androidId)) {
-            SharedPreferences.Editor editor = bindingPrefs.edit();
-            if (prefs.contains(KEY_DEVICE_ID)) editor.putString(KEY_DEVICE_ID, oldDeviceId);
-            if (prefs.contains(KEY_DEVICE_TOKEN)) editor.putString(KEY_DEVICE_TOKEN, prefs.getString(KEY_DEVICE_TOKEN, ""));
-            if (prefs.contains(KEY_DEVICE_BOUND)) editor.putBoolean(KEY_DEVICE_BOUND, prefs.getBoolean(KEY_DEVICE_BOUND, false));
-            if (prefs.contains(KEY_TENANT_ID)) editor.putString(KEY_TENANT_ID, prefs.getString(KEY_TENANT_ID, ""));
-            if (prefs.contains(KEY_TENANT_NAME)) editor.putString(KEY_TENANT_NAME, prefs.getString(KEY_TENANT_NAME, ""));
-            if (prefs.contains(KEY_LEGACY_TENANT_BINDING)) editor.putBoolean(KEY_LEGACY_TENANT_BINDING, prefs.getBoolean(KEY_LEGACY_TENANT_BINDING, false));
-            editor.apply();
+        // Never delete the old credentials when identity cannot be verified: doing
+        // so would silently orphan a valid server-side device binding.
+        if (oldDeviceId == null || oldDeviceId.isEmpty() || androidId == null
+                || !oldDeviceId.endsWith("-" + androidId)) {
+            return;
         }
-        removeLegacyBindingKeys();
+
+        SharedPreferences.Editor editor = bindingPrefs.edit();
+        editor.putString(KEY_DEVICE_ID, oldDeviceId);
+        if (prefs.contains(KEY_DEVICE_TOKEN)) editor.putString(KEY_DEVICE_TOKEN, prefs.getString(KEY_DEVICE_TOKEN, ""));
+        if (prefs.contains(KEY_DEVICE_BOUND)) editor.putBoolean(KEY_DEVICE_BOUND, prefs.getBoolean(KEY_DEVICE_BOUND, false));
+        if (prefs.contains(KEY_TENANT_ID)) editor.putString(KEY_TENANT_ID, prefs.getString(KEY_TENANT_ID, ""));
+        if (prefs.contains(KEY_TENANT_NAME)) editor.putString(KEY_TENANT_NAME, prefs.getString(KEY_TENANT_NAME, ""));
+        if (prefs.contains(KEY_LEGACY_TENANT_BINDING)) editor.putBoolean(KEY_LEGACY_TENANT_BINDING, prefs.getBoolean(KEY_LEGACY_TENANT_BINDING, false));
+
+        // Commit before removing the source. If persistence fails, legacy values
+        // remain available for a later retry.
+        if (editor.commit()) removeLegacyBindingKeys();
     }
 
     private void removeLegacyBindingKeys() {
