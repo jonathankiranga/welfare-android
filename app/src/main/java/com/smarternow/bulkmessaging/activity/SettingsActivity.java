@@ -100,8 +100,12 @@ public class SettingsActivity extends AppCompatActivity {
             }
             prefs.setPwaUrl(pwaUrl.isEmpty() ? "https://welfare-pwa.onrender.com/api" : normalisePwaUrl(pwaUrl));
 
-            boolean hasUsername = !username.isEmpty();
             boolean hasApiKey = !apiKey.isEmpty();
+            // PrefsManager supplies "sandbox" as the legacy default username.
+            // Treat that default as blank when no API key has ever been saved.
+            boolean hasUsername = !username.isEmpty()
+                    && !(apiKey.isEmpty() && "sandbox".equals(username)
+                    && prefs.getApiKey().isEmpty());
             if (hasUsername != hasApiKey) {
                 android.widget.Toast.makeText(this, "Enter both the messaging username and API key, or leave both blank.", android.widget.Toast.LENGTH_LONG).show();
                 return;
