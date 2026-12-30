@@ -351,7 +351,7 @@ public class SettingsActivity extends AppCompatActivity {
     private boolean isValidPwaUrl(String value) {
         try {
             java.net.URI uri = new java.net.URI(value.trim());
-            return ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+            return "https".equalsIgnoreCase(uri.getScheme())
                     && uri.getHost() != null && !uri.getHost().trim().isEmpty();
         } catch (Exception e) {
             return false;
