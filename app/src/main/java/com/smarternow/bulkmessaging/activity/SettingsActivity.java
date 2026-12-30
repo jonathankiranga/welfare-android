@@ -186,8 +186,12 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void refreshDeviceStatus() {
-        tvTenantStatus.setText(prefs.hasTenantBinding() ? "Organisation: " + prefs.getTenantName() : "Organisation: not registered");
-        if (prefs.isDeviceBound() && !prefs.getDeviceToken().isEmpty()) {
+        boolean bound = prefs.hasTenantBinding() && prefs.isDeviceBound();
+        tvTenantStatus.setText(bound ? "Connected organisation: " + prefs.getTenantName()
+                : "Organisation: not connected");
+        etRegistrationCode.setVisibility(bound ? android.view.View.GONE : android.view.View.VISIBLE);
+        btnDeviceRegister.setVisibility(bound ? android.view.View.GONE : android.view.View.VISIBLE);
+        if (bound) {
             tvDeviceStatus.setText(getString(R.string.device_status_bound));
             tvDeviceStatus.setTextColor(getColor(R.color.validation_green));
         } else if (!prefs.getDeviceId().isEmpty()) {
@@ -251,8 +255,17 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void doDeviceRegister() {
+        String registrationCode = etRegistrationCode.getText().toString().trim();
+        if (registrationCode.isEmpty() && !prefs.hasTenantBinding()) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Registration code required")
+                    .setMessage("Ask your organisation administrator for a registration code, then enter it here. This prevents the phone from joining the wrong organisation.")
+                    .setPositiveButton(getString(R.string.dialog_positive_ok), null)
+                    .show();
+            return;
+        }
         btnDeviceRegister.setEnabled(false);
-        deviceBinding.register(etRegistrationCode.getText().toString().trim(), new DeviceBindingManager.BindingCallback() {
+        deviceBinding.register(registrationCode, new DeviceBindingManager.BindingCallback() {
             @Override public void onBound(String t, String tenantId, String tenantName) {
                 etRegistrationCode.setText("");
                 btnDeviceRegister.setEnabled(true);
