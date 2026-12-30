@@ -78,7 +78,7 @@ public class SettingsActivity extends AppCompatActivity {
         btnPushToPwa.setOnClickListener(v -> doPushToPwa());
         btnDeviceRegister.setOnClickListener(v -> doDeviceRegister());
         btnDeviceRequestOtp.setOnClickListener(v -> doRequestOtp());
-        btnDeviceTransfer.setOnClickListener(v -> doTransfer());
+        // Device recovery is completed from the OTP confirmation dialog below.
 
         btnEdit.setOnClickListener(v ->
             new androidx.appcompat.app.AlertDialog.Builder(this)
