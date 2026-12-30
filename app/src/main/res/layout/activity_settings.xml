@@ -326,6 +326,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDeviceRequestOtp"
+                android:visibility="gone"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -342,6 +343,7 @@
 
             <EditText
                 android:id="@+id/etOtp"
+                android:visibility="gone"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -359,6 +361,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDeviceTransfer"
+                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/device_transfer"
