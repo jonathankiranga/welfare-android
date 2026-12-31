@@ -16,7 +16,7 @@ import com.smarternow.bulkmessaging.model.TenantMetadata;
 
 @Database(
         entities = {Group.class, Contact.class, SmsMessage.class, SmsRecipient.class, TenantMetadata.class},
-        version = 4,
+        version = 5,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -63,6 +63,21 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            // Preserve every contact while removing the group foreign key that
+            // previously cascade-deleted contacts when a group was replaced/deleted.
+            db.execSQL("CREATE TABLE contacts_new (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, remoteId TEXT, name TEXT, phoneNumber TEXT, groupId INTEGER NOT NULL DEFAULT -1, groupRemoteId TEXT, updatedAt INTEGER NOT NULL, archived INTEGER NOT NULL)");
+            db.execSQL("INSERT INTO contacts_new (id, remoteId, name, phoneNumber, groupId, groupRemoteId, updatedAt, archived) SELECT id, remoteId, name, phoneNumber, groupId, groupRemoteId, updatedAt, archived FROM contacts");
+            db.execSQL("DROP TABLE contacts");
+            db.execSQL("ALTER TABLE contacts_new RENAME TO contacts");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_contacts_groupId ON contacts(groupId)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_contacts_remoteId ON contacts(remoteId)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_contacts_phoneNumber ON contacts(phoneNumber)");
+        }
+    };
+
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -71,7 +86,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "smarternow_db"
-                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).fallbackToDestructiveMigration().build();
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).fallbackToDestructiveMigration().build();
                 }
             }
         }
