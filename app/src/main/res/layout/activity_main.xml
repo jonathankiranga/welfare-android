@@ -186,21 +186,12 @@
             android:textColor="@color/text_secondary"
             android:textSize="11sp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnImportPhoneContacts"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:text="Import Phone"
-            android:textSize="11sp"
-            app:cornerRadius="12dp"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSyncNow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/sync_now"
+            android:text="Download from PWA"
             app:cornerRadius="12dp"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
     </LinearLayout>
