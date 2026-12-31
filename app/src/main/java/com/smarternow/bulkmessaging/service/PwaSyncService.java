@@ -155,8 +155,8 @@ public class PwaSyncService {
                                         String legacyGroupId=resolvedGroups.isEmpty()?null:resolvedGroups.get(0).getRemoteId();
                                         Contact target=existing;
                                         if(existing!=null){
+                                            existing.setRemoteId(remoteId);
                                             if(updatedAt>=existing.getUpdatedAt()){
-                                                existing.setRemoteId(remoteId);
                                                 existing.setName(name);
                                                 existing.setPhoneNumber(phone);
                                                 existing.setGroupId(localGroupId);
