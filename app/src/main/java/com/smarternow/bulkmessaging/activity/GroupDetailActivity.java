@@ -1,6 +1,6 @@
 package com.smarternow.bulkmessaging.activity;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.os.Bundle;
 import android.widget.EditText;
 import android.widget.LinearLayout;
