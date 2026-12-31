@@ -154,7 +154,15 @@ public class PrefsManager {
 
     // PWA + Device binding (JWT only, no PWA_API_KEY)
     public void setPwaUrl(String url) { prefs.edit().putString(KEY_PWA_URL, url.trim()).apply(); }
-    public String getPwaUrl() { return prefs.getString(KEY_PWA_URL, "https://welfare-pwa.onrender.com/api"); }
+    public String getPwaUrl() {
+        String url = prefs.getString(KEY_PWA_URL, "https://welfare-pwa.smarternowhosting.co.ke/api");
+        // Migrate only the former Render default. Preserve any custom organisation server address.
+        if ("https://welfare-pwa.onrender.com/api".equalsIgnoreCase(url == null ? "" : url.trim())) {
+            url = "https://welfare-pwa.smarternowhosting.co.ke/api";
+            prefs.edit().putString(KEY_PWA_URL, url).apply();
+        }
+        return url;
+    }
 
     public void setDeviceId(String id) { bindingPrefs.edit().putString(KEY_DEVICE_ID, id).apply(); }
     public String getDeviceId() { return bindingPrefs.getString(KEY_DEVICE_ID, ""); }
