@@ -193,8 +193,10 @@ public class SettingsActivity extends AppCompatActivity {
         boolean bound = prefs.hasTenantBinding() && prefs.isDeviceBound();
         tvTenantStatus.setText(bound ? "Connected organisation: " + prefs.getTenantName()
                 : "Organisation: not connected");
-        etRegistrationCode.setVisibility(bound ? android.view.View.GONE : android.view.View.VISIBLE);
-        btnDeviceRegister.setVisibility(bound ? android.view.View.GONE : android.view.View.VISIBLE);
+        // Organisation selection and provisioning happen only during first-run setup.
+        // Settings must never offer an alternate path that bypasses that workflow.
+        etRegistrationCode.setVisibility(android.view.View.GONE);
+        btnDeviceRegister.setVisibility(android.view.View.GONE);
         if (bound) {
             tvDeviceStatus.setText(getString(R.string.device_status_bound));
             tvDeviceStatus.setTextColor(getColor(R.color.validation_green));
