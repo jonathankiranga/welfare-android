@@ -1,10 +1,6 @@
 package com.smarternow.bulkmessaging.service;
 
-import android.Manifest;
 import android.content.Context;
-import android.content.pm.PackageManager;
-import android.database.Cursor;
-import android.provider.ContactsContract;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -210,90 +206,6 @@ public class PwaSyncService {
         });
     }
 
-
-    /**
-     * Uploads phone-native contacts to the currently bound welfare organisation.
-     * The user must explicitly start this operation and grant READ_CONTACTS.
-     * The server matches by normalised phone number within this tenant.
-     */
-    public void importPhoneContacts(SyncCallback cb){
-        if(!prefs.hasTenantBinding()){
-            postFail(cb,"This phone is not registered to a welfare organisation.");
-            return;
-        }
-        if(ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){
-            postFail(cb,"Allow Contacts permission, then try the import again.");
-            return;
-        }
-        exec.execute(()->{
-            JSONArray contacts=new JSONArray();
-            java.util.HashSet<String> seen=new java.util.HashSet<>();
-            Cursor cursor=null;
-            try{
-                String[] projection={
-                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                    ContactsContract.CommonDataKinds.Phone.NUMBER
-                };
-                cursor=ctx.getContentResolver().query(
-                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    projection,null,null,
-                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME+" ASC"
-                );
-                if(cursor==null) throw new IOException("The phone contacts list could not be read.");
-                int nameIndex=cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME);
-                int phoneIndex=cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER);
-                while(cursor.moveToNext() && contacts.length()<2000){
-                    String name=nameIndex>=0?cursor.getString(nameIndex):"";
-                    String phone=phoneIndex>=0?cursor.getString(phoneIndex):"";
-                    if(phone==null || phone.trim().isEmpty()) continue;
-                    String key=phone.replaceAll("[^0-9]","");
-                    if(key.length()<9 || !seen.add(key)) continue;
-                    JSONObject item=new JSONObject();
-                    item.put("name",name==null?"":name.trim());
-                    item.put("phoneNumber",phone.trim());
-                    contacts.put(item);
-                }
-                if(contacts.length()==0){
-                    postOk(cb,"No phone contacts with valid-looking phone numbers were found.");
-                    return;
-                }
-                JSONObject payload=new JSONObject();
-                payload.put("contacts",contacts);
-                RequestBody body=RequestBody.create(payload.toString(),MediaType.parse("application/json"));
-                Request request=new Request.Builder()
-                    .url(base()+"/api/contacts/import-phone")
-                    .post(body)
-                    .header("X-Device-Token",prefs.getDeviceToken())
-                    .header("Content-Type","application/json")
-                    .build();
-                client.newCall(request).enqueue(new Callback(){
-                    @Override public void onFailure(Call call,IOException error){
-                        postFail(cb,"Phone contacts were not uploaded: "+error.getMessage()+". You can safely retry.");
-                    }
-                    @Override public void onResponse(Call call,Response response)throws IOException{
-                        String raw=response.body()!=null?response.body().string():"";
-                        if(!response.isSuccessful()){
-                            postFail(cb,"Phone contacts were not uploaded: "+raw);
-                            return;
-                        }
-                        try{
-                            JSONObject result=new JSONObject(raw);
-                            postOk(cb,"Phone import complete: "+result.optInt("imported")+" new, "
-                                +result.optInt("updated")+" updated, "
-                                +result.optInt("duplicates")+" unchanged, "
-                                +result.optInt("invalid")+" invalid.");
-                        }catch(Exception parseError){
-                            postFail(cb,"The server response could not be read. Check the PWA contacts list before retrying.");
-                        }
-                    }
-                });
-            }catch(Exception error){
-                postFail(cb,"Could not read phone contacts: "+error.getMessage());
-            }finally{
-                if(cursor!=null) cursor.close();
-            }
-        });
-    }
 
     private void postOk(SyncCallback cb,String m){ main.post(()->cb.onSuccess(m));}
     private void postFail(SyncCallback cb,String e){ main.post(()->cb.onFailure(e));}
