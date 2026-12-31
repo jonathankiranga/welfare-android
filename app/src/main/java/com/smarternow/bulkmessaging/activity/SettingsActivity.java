@@ -36,6 +36,29 @@ public class SettingsActivity extends AppCompatActivity {
     private PwaSyncService pwaSync;
     private boolean isLocked;
     private boolean suppressWatcher;
+    private boolean activityResumed;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        activityResumed = true;
+    }
+
+    @Override
+    protected void onPause() {
+        activityResumed = false;
+        super.onPause();
+    }
+
+    /**
+     * Async network callbacks may arrive after this screen has been left or
+     * destroyed. Never touch its views or show a dialog unless it is resumed.
+     */
+    private boolean canPresentUi() {
+        return activityResumed && !isFinishing() && !isDestroyed()
+                && getWindow() != null
+                && getWindow().getDecorView().isAttachedToWindow();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -215,6 +238,7 @@ public class SettingsActivity extends AppCompatActivity {
         btnSyncNow.setText(getString(R.string.drive_backing));
         pwaSync.pull(new PwaSyncService.SyncCallback() {
             @Override public void onSuccess(String msg) {
+                if (!canPresentUi()) return;
                 btnSyncNow.setEnabled(true);
                 btnSyncNow.setText(getString(R.string.sync_now));
                 refreshLastSyncLabel();
@@ -224,6 +248,7 @@ public class SettingsActivity extends AppCompatActivity {
                         .setPositiveButton(getString(R.string.dialog_positive_ok), null).show();
             }
             @Override public void onFailure(String err) {
+                if (!canPresentUi()) return;
                 btnSyncNow.setEnabled(true);
                 btnSyncNow.setText(getString(R.string.sync_now));
                 new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
@@ -242,6 +267,7 @@ public class SettingsActivity extends AppCompatActivity {
         btnPushToPwa.setText(getString(R.string.drive_backing));
         pwaSync.pushAll(new PwaSyncService.SyncCallback() {
             @Override public void onSuccess(String msg) {
+                if (!canPresentUi()) return;
                 btnPushToPwa.setEnabled(true);
                 btnPushToPwa.setText(getString(R.string.push_to_pwa));
                 new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
@@ -250,6 +276,7 @@ public class SettingsActivity extends AppCompatActivity {
                         .setPositiveButton(getString(R.string.dialog_positive_ok), null).show();
             }
             @Override public void onFailure(String err) {
+                if (!canPresentUi()) return;
                 btnPushToPwa.setEnabled(true);
                 btnPushToPwa.setText(getString(R.string.push_to_pwa));
                 new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
