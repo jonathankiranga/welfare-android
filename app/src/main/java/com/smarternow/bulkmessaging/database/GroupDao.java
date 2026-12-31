@@ -33,9 +33,9 @@ public interface GroupDao {
 
     @Query("""
             SELECT g.id AS id, g.name AS name, g.description AS description,
-                   COUNT(c.id) AS contactCount
+                   COUNT(DISTINCT c.id) AS contactCount
             FROM groups g
-            LEFT JOIN contacts c ON c.groupId = g.id AND c.archived = 0
+            LEFT JOIN contact_group_memberships m ON m.groupId = g.id LEFT JOIN contacts c ON c.id = m.contactId AND c.archived = 0
             WHERE g.archived = 1
             GROUP BY g.id
             ORDER BY g.name ASC
