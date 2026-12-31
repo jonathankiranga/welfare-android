@@ -156,6 +156,7 @@ public class PwaSyncService {
                                         Contact target=existing;
                                         if(existing!=null){
                                             if(updatedAt>=existing.getUpdatedAt()){
+                                                existing.setRemoteId(remoteId);
                                                 existing.setName(name);
                                                 existing.setPhoneNumber(phone);
                                                 existing.setGroupId(localGroupId);
