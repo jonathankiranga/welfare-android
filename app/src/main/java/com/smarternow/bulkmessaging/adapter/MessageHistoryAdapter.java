@@ -1,6 +1,6 @@
 package com.smarternow.bulkmessaging.adapter;
 
-import android.graphics.Color;
+import androidx.core.content.ContextCompat;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -105,17 +105,17 @@ public class MessageHistoryAdapter extends RecyclerView.Adapter<MessageHistoryAd
             switch (message.getStatus()) {
                 case SmsMessage.STATUS_SENT:
                 case SmsMessage.STATUS_ACCEPTED:
-                    bg = Color.parseColor("#1B5E20");
+                    bg = ContextCompat.getColor(itemView.getContext(), R.color.validation_green);
                     break;
                 case SmsMessage.STATUS_REJECTED:
                 case SmsMessage.STATUS_FAILED:
-                    bg = Color.parseColor("#B71C1C");
+                    bg = ContextCompat.getColor(itemView.getContext(), R.color.validation_red);
                     break;
                 case SmsMessage.STATUS_PARTIAL:
-                    bg = Color.parseColor("#E65100");
+                    bg = ContextCompat.getColor(itemView.getContext(), R.color.validation_amber);
                     break;
                 default:
-                    bg = Color.parseColor("#F57F17");
+                    bg = ContextCompat.getColor(itemView.getContext(), R.color.validation_amber);
                     break;
             }
             tvStatus.setBackgroundColor(bg);
