@@ -71,6 +71,46 @@ public class DeviceBindingManager {
         return id;
     }
 
+    public String validateLocalDataForProvisioning(String tenantId) {
+        return validateLocalDataForTenant(tenantId, false);
+    }
+
+    public void registerWithPlatformAdmin(String adminToken, String tenantId, BindingCallback cb) {
+        String url = prefs.getPwaUrl().replaceAll("/api/?$", "") + "/api/device/register-platform";
+        String localProblem = validateLocalDataForTenant(tenantId, false);
+        if (localProblem != null) { postFail(cb, localProblem); return; }
+        JSONObject payload = new JSONObject();
+        try {
+            payload.put("device_id", getOrCreateDeviceId());
+            RequestBody body = RequestBody.create(payload.toString(), MediaType.parse("application/json"));
+            Request request = new Request.Builder().url(url).post(body)
+                    .header("Content-Type", "application/json")
+                    .header("X-Admin-Token", adminToken)
+                    .header("X-Tenant-ID", tenantId).build();
+            client.newCall(request).enqueue(new Callback() {
+                @Override public void onFailure(Call call, IOException error) { postFail(cb, error.getMessage()); }
+                @Override public void onResponse(Call call, Response response) throws IOException {
+                    String raw = response.body() != null ? response.body().string() : "";
+                    if (!response.isSuccessful()) { handleRegistrationError(response.code(), raw, cb); return; }
+                    try {
+                        JSONObject root = new JSONObject(raw);
+                        String token = root.optString("device_token", "");
+                        JSONObject tenant = root.optJSONObject("tenant");
+                        String returnedId = tenant != null ? tenant.optString("id", "") : "";
+                        String tenantName = tenant != null ? tenant.optString("name", "") : "";
+                        if (token.isEmpty() || !tenantId.equals(returnedId) || tenantName.isEmpty())
+                            throw new IllegalStateException("The server did not confirm the selected organisation. No local binding was saved.");
+                        prefs.setDeviceToken(token);
+                        prefs.saveTenantIdentity(returnedId, tenantName);
+                        prefs.setLegacyTenantBinding(false);
+                        prefs.setDeviceBound(true);
+                        postBound(cb, token, returnedId, tenantName);
+                    } catch (Exception error) { postFail(cb, error.getMessage()); }
+                }
+            });
+        } catch (Exception error) { postFail(cb, error.getMessage()); }
+    }
+
     public void register(String registrationCode, BindingCallback cb) {
         String url = prefs.getPwaUrl().replaceAll("/api/?$", "") + "/api/device/register";
         JSONObject payload = new JSONObject();
