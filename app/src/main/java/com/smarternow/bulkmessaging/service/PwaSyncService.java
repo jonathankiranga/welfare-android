@@ -142,6 +142,9 @@ public class PwaSyncService {
                                         long updatedAt=co.optLong("updatedAt",System.currentTimeMillis());
                                         boolean archived=co.optInt("archived",0)==1;
                                         Contact existing=db.contactDao().getContactByRemoteId(remoteId);
+                                        // Reconcile a locally-created contact with the server identity by phone
+                                        // instead of REPLACE-inserting and orphaning its existing memberships.
+                                        if(existing==null)existing=db.contactDao().getContactByPhone(phone);
                                         java.util.List<Group> resolvedGroups=new java.util.ArrayList<>();
                                         for(String groupRemoteId:remoteGroupIds){
                                             Group gg=db.groupDao().getGroupByRemoteId(groupRemoteId);
