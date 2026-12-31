@@ -159,12 +159,13 @@ public class PwaSyncService {
                                             if(updatedAt>=existing.getUpdatedAt()){
                                                 existing.setName(name);
                                                 existing.setPhoneNumber(phone);
-                                                existing.setGroupId(localGroupId);
-                                                existing.setGroupRemoteId(legacyGroupId);
                                                 existing.setUpdatedAt(updatedAt);
                                                 existing.setArchived(archived);
-                                                db.contactDao().update(existing);
                                             }
+                                            // Memberships are synchronised independently of contact field timestamps.
+                                            existing.setGroupId(localGroupId);
+                                            existing.setGroupRemoteId(legacyGroupId);
+                                            db.contactDao().update(existing);
                                         }else{
                                             Contact nc=new Contact(remoteId,name,phone,localGroupId,legacyGroupId,updatedAt,archived);
                                             long insertedId=db.contactDao().insert(nc);
