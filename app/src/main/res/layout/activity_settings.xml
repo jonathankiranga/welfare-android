@@ -110,7 +110,8 @@
             android:text="@string/settings_sandbox"
             android:textOn="ON"
             android:textOff="OFF"
-            android:textColor="@color/text_primary" />
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary" />
 
         <Switch
             android:id="@+id/swAutoSend"
