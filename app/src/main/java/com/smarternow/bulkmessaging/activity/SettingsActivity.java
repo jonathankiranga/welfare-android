@@ -98,7 +98,7 @@ public class SettingsActivity extends AppCompatActivity {
                 etPwaUrl.setError("Enter a complete server address beginning with https://");
                 return;
             }
-            prefs.setPwaUrl(pwaUrl.isEmpty() ? "https://welfare-pwa.onrender.com/api" : normalisePwaUrl(pwaUrl));
+            prefs.setPwaUrl(pwaUrl.isEmpty() ? "https://welfare-pwa.smarternowhosting.co.ke/api" : normalisePwaUrl(pwaUrl));
 
             boolean hasApiKey = !apiKey.isEmpty();
             // PrefsManager supplies "sandbox" as the legacy default username.
