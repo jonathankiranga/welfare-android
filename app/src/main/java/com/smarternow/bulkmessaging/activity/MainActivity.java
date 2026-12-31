@@ -1,9 +1,11 @@
 package com.smarternow.bulkmessaging.activity;
 
+import android.Manifest;
 import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -44,6 +46,8 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView rvGroups;
     private View loadingView;
     private com.google.android.material.button.MaterialButton btnSyncNow;
+    private com.google.android.material.button.MaterialButton btnImportPhoneContacts;
+    private static final int REQUEST_READ_PHONE_CONTACTS = 4101;
 
     private GroupAdapter groupAdapter;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -143,6 +147,7 @@ public class MainActivity extends AppCompatActivity {
         tvEmptyState = findViewById(R.id.tvEmptyState);
         tvLastSync = findViewById(R.id.tvLastSync);
         btnSyncNow = findViewById(R.id.btnSyncNow);
+        btnImportPhoneContacts = findViewById(R.id.btnImportPhoneContacts);
         rvGroups = findViewById(R.id.rvGroups);
         loadingView = findViewById(R.id.loadingView);
     }
@@ -166,6 +171,75 @@ public class MainActivity extends AppCompatActivity {
         cvSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         if (btnSyncNow != null) {
             btnSyncNow.setOnClickListener(v -> doSyncNow());
+        }
+        if (btnImportPhoneContacts != null) {
+            btnImportPhoneContacts.setOnClickListener(v -> confirmPhoneContactImport());
+        }
+    }
+
+
+    private void confirmPhoneContactImport() {
+        if (!prefs.hasTenantBinding()) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Register this phone first")
+                    .setMessage("Phone contacts can only be uploaded after this installation is registered to a welfare organisation.")
+                    .setPositiveButton("Close", null).show();
+            return;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Import phone contacts")
+                .setMessage("The app will read contact names and phone numbers from this phone and upload them to "
+                        + prefs.getTenantName() + ". Existing contacts are matched by phone number; their group and archive status are preserved.")
+                .setPositiveButton("Continue", (dialog, which) -> {
+                    if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQUEST_READ_PHONE_CONTACTS);
+                    } else {
+                        runPhoneContactImport();
+                    }
+                })
+                .setNegativeButton("Cancel", null).show();
+    }
+
+    private void runPhoneContactImport() {
+        if (btnImportPhoneContacts != null) {
+            btnImportPhoneContacts.setEnabled(false);
+            btnImportPhoneContacts.setText("Importing…");
+        }
+        pwaSync.importPhoneContacts(new PwaSyncService.SyncCallback() {
+            @Override public void onSuccess(String message) {
+                restorePhoneImportButton();
+                refreshDashboard();
+                android.widget.Toast.makeText(MainActivity.this, message, android.widget.Toast.LENGTH_LONG).show();
+            }
+            @Override public void onFailure(String error) {
+                restorePhoneImportButton();
+                new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Phone contact import failed")
+                        .setMessage(error + "\n\nYour existing app contacts have not been removed. You can retry the import.")
+                        .setPositiveButton("Retry", (dialog, which) -> confirmPhoneContactImport())
+                        .setNegativeButton("Close", null).show();
+            }
+        });
+    }
+
+    private void restorePhoneImportButton() {
+        if (btnImportPhoneContacts != null) {
+            btnImportPhoneContacts.setEnabled(true);
+            btnImportPhoneContacts.setText("Import Phone");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_READ_PHONE_CONTACTS) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                runPhoneContactImport();
+            } else {
+                android.widget.Toast.makeText(this,
+                        "Contacts permission was not granted. No phone contacts were uploaded.",
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
         }
     }
 
