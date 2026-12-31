@@ -154,7 +154,7 @@ Separate rows with Enter.</string>
     <string name="pwa_sync_title">Organisation connection</string>
     <string name="pwa_sync_desc">Enter the web address supplied by your organisation. Your contacts and groups will be downloaded from that organisation.</string>
     <string name="pwa_url_label">Organisation server address</string>
-    <string name="pwa_url_hint">https://welfare-pwa.onrender.com/api</string>
+    <string name="pwa_url_hint">https://welfare-pwa.smarternowhosting.co.ke/api</string>
     <string name="pwa_api_key_label">PWA API Key</string>
     <string name="pwa_api_key_hint">shared-key</string>
     <string name="sync_now">Download contacts</string>
