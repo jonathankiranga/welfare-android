@@ -6,6 +6,7 @@ import androidx.room.Query;
 import androidx.room.Update;
 
 import com.smarternow.bulkmessaging.model.Contact;
+import com.smarternow.bulkmessaging.model.ContactGroupMembership;
 
 import java.util.List;
 
@@ -21,13 +22,25 @@ public interface ContactDao {
     @Update
     void update(Contact contact);
 
-    @Query("SELECT c.* FROM contacts c INNER JOIN groups g ON g.id = c.groupId WHERE c.groupId = :groupId AND c.archived = 0 AND g.archived = 0 ORDER BY c.name ASC")
+    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    void addMembership(ContactGroupMembership membership);
+
+    @Query("DELETE FROM contact_group_memberships WHERE contactId = :contactId")
+    void clearMemberships(long contactId);
+
+    @Query("SELECT * FROM contact_group_memberships WHERE contactId = :contactId")
+    List<ContactGroupMembership> getMemberships(long contactId);
+
+    @Query("SELECT * FROM contacts WHERE phoneNumber = :phoneNumber LIMIT 1")
+    Contact getContactByPhone(String phoneNumber);
+
+    @Query("SELECT c.* FROM contacts c INNER JOIN contact_group_memberships m ON m.contactId=c.id INNER JOIN groups g ON g.id=m.groupId WHERE m.groupId = :groupId AND c.archived = 0 AND g.archived = 0 ORDER BY c.name ASC")
     List<Contact> getContactsByGroup(long groupId);
 
     @Query("SELECT * FROM contacts WHERE archived = 0 ORDER BY name ASC")
     List<Contact> getAllContacts();
 
-    @Query("SELECT * FROM contacts WHERE groupId = :groupId AND archived = 1 ORDER BY name ASC")
+    @Query("SELECT c.* FROM contacts c INNER JOIN contact_group_memberships m ON m.contactId=c.id WHERE m.groupId = :groupId AND c.archived = 1 ORDER BY c.name ASC")
     List<Contact> getArchivedContactsByGroup(long groupId);
 
     @Query("SELECT * FROM contacts ORDER BY name ASC")
@@ -42,7 +55,7 @@ public interface ContactDao {
     @Query("UPDATE contacts SET archived = :archived, updatedAt = :updatedAt WHERE remoteId = :remoteId")
     void setArchivedByRemoteId(String remoteId, boolean archived, long updatedAt);
 
-    @Query("SELECT COUNT(*) FROM contacts WHERE groupId = :groupId AND archived = 0")
+    @Query("SELECT COUNT(DISTINCT c.id) FROM contacts c INNER JOIN contact_group_memberships m ON m.contactId=c.id WHERE m.groupId = :groupId AND c.archived = 0")
     int getContactCountByGroup(long groupId);
 
     @Query("SELECT COUNT(*) FROM contacts WHERE archived = 0")
