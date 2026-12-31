@@ -251,12 +251,12 @@ public class SettingsActivity extends AppCompatActivity {
                 if (!canPresentUi()) return;
                 btnSyncNow.setEnabled(true);
                 btnSyncNow.setText(getString(R.string.sync_now));
-                new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
-                        .setTitle(getString(R.string.dialog_connection_failed))
-                        .setMessage(getString(R.string.sync_failed, err)
-                                + "\n\nYour local data is unchanged. You can retry the download or close this message.")
-                        .setPositiveButton("Retry sync", (dialog, which) -> doSyncNow())
-                        .setNegativeButton("Close", null).show();
+                // A network callback can arrive during an Android window transition.
+                // Use a Toast here rather than attaching a Dialog to a possibly stale window.
+                android.widget.Toast.makeText(getApplicationContext(),
+                        getString(R.string.sync_failed, err)
+                                + " Your local data is unchanged. Tap Sync Now to retry.",
+                        android.widget.Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -279,12 +279,11 @@ public class SettingsActivity extends AppCompatActivity {
                 if (!canPresentUi()) return;
                 btnPushToPwa.setEnabled(true);
                 btnPushToPwa.setText(getString(R.string.push_to_pwa));
-                new androidx.appcompat.app.AlertDialog.Builder(SettingsActivity.this)
-                        .setTitle(getString(R.string.dialog_connection_failed))
-                        .setMessage(getString(R.string.push_failed, err)
-                                + "\n\nYour local data is unchanged. You can retry sending the changes to the PWA or close this message.")
-                        .setPositiveButton("Retry push", (dialog, which) -> doPushToPwa())
-                        .setNegativeButton("Close", null).show();
+                // Avoid showing a window-backed dialog from an asynchronous failure callback.
+                android.widget.Toast.makeText(getApplicationContext(),
+                        getString(R.string.push_failed, err)
+                                + " Your local data is unchanged. Tap Push to PWA to retry.",
+                        android.widget.Toast.LENGTH_LONG).show();
             }
         });
     }
