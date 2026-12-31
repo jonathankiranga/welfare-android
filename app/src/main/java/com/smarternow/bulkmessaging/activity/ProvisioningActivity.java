@@ -140,8 +140,10 @@ public class ProvisioningActivity extends AppCompatActivity {
                     }
                     if (names.isEmpty()) throw new IllegalStateException("No active organisations are available.");
                     runOnUiThread(() -> {
-                        organisations.setAdapter(new ArrayAdapter<>(ProvisioningActivity.this,
-                                android.R.layout.simple_spinner_dropdown_item, names));
+                        ArrayAdapter<String> adapter = new ArrayAdapter<>(ProvisioningActivity.this,
+                                android.R.layout.simple_spinner_item, names);
+                        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                        organisations.setAdapter(adapter);
                         organisations.setVisibility(View.VISIBLE);
                         register.setVisibility(View.VISIBLE);
                         signIn.setEnabled(true);
