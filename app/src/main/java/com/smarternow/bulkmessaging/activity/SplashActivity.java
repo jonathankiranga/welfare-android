@@ -18,7 +18,11 @@ public class SplashActivity extends AppCompatActivity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable openDashboard = () -> {
-        startActivity(new Intent(SplashActivity.this, MainActivity.class));
+        com.smarternow.bulkmessaging.util.PrefsManager prefs =
+                new com.smarternow.bulkmessaging.util.PrefsManager(SplashActivity.this);
+        Class<?> destination = prefs.hasTenantBinding()
+                ? MainActivity.class : ProvisioningActivity.class;
+        startActivity(new Intent(SplashActivity.this, destination));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     };
