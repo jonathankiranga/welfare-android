@@ -32,7 +32,10 @@
             android:layout_marginTop="28dp"
             android:hint="Platform administrator username"
             android:inputType="text"
-            android:padding="14dp" />
+            android:padding="14dp"
+            android:background="@drawable/bg_card"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary" />
         <EditText
             android:id="@+id/etPlatformPassword"
             android:layout_width="match_parent"
@@ -40,7 +43,10 @@
             android:layout_marginTop="12dp"
             android:hint="Platform administrator password"
             android:inputType="textPassword"
-            android:padding="14dp" />
+            android:padding="14dp"
+            android:background="@drawable/bg_card"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPlatformSignIn"
             android:layout_width="match_parent"
