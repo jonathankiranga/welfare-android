@@ -1,24 +1,17 @@
 package com.smarternow.bulkmessaging.model;
 
 import androidx.room.Entity;
-import androidx.room.ForeignKey;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
-import static androidx.room.ForeignKey.CASCADE;
-
 @Entity(
         tableName = "contacts",
-        foreignKeys = @ForeignKey(
-                entity = Group.class,
-                parentColumns = "id",
-                childColumns = "groupId",
-                onDelete = CASCADE
-        ),
         indices = {@Index("groupId"), @Index(value = "remoteId", unique = true), @Index(value = "phoneNumber", unique = true)}
 )
 public class Contact {
 
+    // groupId = -1 means the contact is not assigned to a group.
+    // Contacts are independent records; removing a group must never delete contacts.
     @PrimaryKey(autoGenerate = true)
     private long id;
     private String remoteId;
