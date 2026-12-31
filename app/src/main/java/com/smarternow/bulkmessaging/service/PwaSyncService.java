@@ -121,33 +121,36 @@ public class PwaSyncService {
                                 if(contacts!=null){
                                     for(int i=0;i<contacts.length();i++){
                                         JSONObject co=contacts.getJSONObject(i);
-                                        String remoteId=co.optString("remoteId");
-                                        String name=co.optString("name");
-                                        String phone=co.optString("phoneNumber");
+                                        String remoteId=co.optString("remoteId","").trim();
+                                        String name=co.optString("name","");
+                                        String phone=co.optString("phoneNumber","").trim();
+                                        if(remoteId.isEmpty() || phone.isEmpty()){
+                                            throw new IllegalStateException("PWA contact at row "+(i+1)+" has no remote ID or phone number. No partial sync was saved.");
+                                        }
                                         Object groupValue=co.opt("groupRemoteId");
-                                        String grId=(groupValue==null || JSONObject.NULL.equals(groupValue)) ? "" : String.valueOf(groupValue);
+                                        String grId=(groupValue==null || JSONObject.NULL.equals(groupValue)) ? "" : String.valueOf(groupValue).trim();
                                         long updatedAt=co.optLong("updatedAt", System.currentTimeMillis());
                                         boolean archived=co.optInt("archived",0)==1;
                                         Contact existing=db.contactDao().getContactByRemoteId(remoteId);
-                                        long localGroupId=-1;
-                                        if(grId!=null && !grId.isEmpty()){
+                                        long localGroupId=-1L;
+                                        if(!grId.isEmpty()){
                                             Group gg=db.groupDao().getGroupByRemoteId(grId);
-                                            if(gg!=null) localGroupId=gg.getId();
+                                            if(gg==null){
+                                                throw new IllegalStateException("PWA contact refers to a group that was not included in the download. No partial sync was saved.");
+                                            }
+                                            localGroupId=gg.getId();
                                         }
                                         if(existing!=null){
-                                            if(updatedAt > existing.getUpdatedAt()){
-                                                existing.setName(name); existing.setPhoneNumber(phone);
+                                            if(updatedAt >= existing.getUpdatedAt()){
+                                                existing.setName(name);
+                                                existing.setPhoneNumber(phone);
                                                 existing.setGroupId(localGroupId);
                                                 existing.setGroupRemoteId(grId.isEmpty()?null:grId);
-                                                existing.setUpdatedAt(updatedAt); existing.setArchived(archived);
+                                                existing.setUpdatedAt(updatedAt);
+                                                existing.setArchived(archived);
                                                 db.contactDao().update(existing);
                                             }
                                         } else {
-                                            if(localGroupId==-1 && grId!=null){
-                                                // group not yet created, skip or create placeholder
-                                                Group pg=new Group(grId,"Unknown","",updatedAt,false);
-                                                localGroupId=db.groupDao().insert(pg);
-                                            }
                                             Contact nc=new Contact(remoteId,name,phone,localGroupId,grId.isEmpty()?null:grId,updatedAt,archived);
                                             db.contactDao().insert(nc);
                                         }
@@ -155,9 +158,15 @@ public class PwaSyncService {
                                 }
                             } catch(Exception e){ throw new RuntimeException(e); }
                         });
+                        int savedContacts=db.contactDao().getAllContactsIncludingArchived().size();
+                        int activeContacts=db.contactDao().getActiveContactCount();
+                        int savedGroups=db.groupDao().getAllGroupsIncludingArchived().size();
+                        if(savedContacts < contacts.length()){
+                            throw new IllegalStateException("PWA sent "+contacts.length()+" contacts, but only "+savedContacts+" are present in local storage. Sync was not reported as complete.");
+                        }
                         prefs.setLegacyTenantBinding(false);
                         prefs.setLastPwaSync(System.currentTimeMillis());
-                        postOk(cb, "Pulled "+ (groups!=null?groups.length():0)+" groups, "+(contacts!=null?contacts.length():0)+" contacts for "+prefs.getTenantName());
+                        postOk(cb, "Downloaded "+savedGroups+" groups and saved "+savedContacts+" contacts ("+activeContacts+" active) for "+prefs.getTenantName());
                     }catch(Exception e){ postFail(cb, e.getMessage());}
                 });
             }
