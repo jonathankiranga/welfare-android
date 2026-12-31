@@ -65,16 +65,36 @@ public class GroupRepository {
     }
 
     public long addContact(String name, String phoneNumber, long groupId) {
-        Contact contact = new Contact(name, phoneNumber, groupId);
-        return db.contactDao().insert(contact);
+        Group group = db.groupDao().getGroupById(groupId);
+        if (group == null) throw new IllegalArgumentException("Selected group was not found.");
+        Contact contact = db.contactDao().getContactByPhone(phoneNumber);
+        long contactId;
+        if (contact == null) {
+            contact = new Contact(name, phoneNumber, groupId);
+            contactId = db.contactDao().insert(contact);
+        } else {
+            contactId = contact.getId();
+        }
+        db.contactDao().addMembership(new com.smarternow.bulkmessaging.model.ContactGroupMembership(contactId, groupId, group.getRemoteId()));
+        return contactId;
     }
 
     public void bulkAddContacts(long groupId, List<String[]> rows) {
-        List<Contact> contacts = new ArrayList<>();
-        for (String[] row : rows) {
-            contacts.add(new Contact(row[0], row[1], groupId));
-        }
-        db.contactDao().insertAll(contacts);
+        Group group = db.groupDao().getGroupById(groupId);
+        if (group == null) throw new IllegalArgumentException("Selected group was not found.");
+        db.runInTransaction(() -> {
+            for (String[] row : rows) {
+                Contact contact = db.contactDao().getContactByPhone(row[1]);
+                long contactId;
+                if (contact == null) {
+                    contact = new Contact(row[0], row[1], groupId);
+                    contactId = db.contactDao().insert(contact);
+                } else {
+                    contactId = contact.getId();
+                }
+                db.contactDao().addMembership(new com.smarternow.bulkmessaging.model.ContactGroupMembership(contactId, groupId, group.getRemoteId()));
+            }
+        });
     }
 
     public List<Contact> getContactsByGroup(long groupId) {
