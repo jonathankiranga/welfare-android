@@ -74,6 +74,10 @@ public class ProvisioningActivity extends AppCompatActivity {
             return;
         }
         signIn.setEnabled(false);
+        adminToken = "";
+        tenantIds.clear();
+        organisations.setVisibility(View.GONE);
+        register.setVisibility(View.GONE);
         status.setText("Signing in…");
         try {
             JSONObject payload = new JSONObject();
