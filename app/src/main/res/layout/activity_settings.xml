@@ -277,12 +277,14 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/tvRegistrationHelp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Enter the one-time code issued by your organisation administrator. The existing Kiriiti installation can leave this blank to recover its current binding."
+            android:text="Organisation selection is completed during initial installation."
             android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            android:visibility="gone" />
 
         <EditText
             android:id="@+id/etRegistrationCode"
