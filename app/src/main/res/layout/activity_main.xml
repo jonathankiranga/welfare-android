@@ -240,7 +240,7 @@
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="#FFFFFF"
+            app:cardBackgroundColor="@color/surface_light"
             app:cardCornerRadius="14dp"
             app:cardElevation="2dp">
 
@@ -281,7 +281,7 @@
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="#FFFFFF"
+            app:cardBackgroundColor="@color/surface_light"
             app:cardCornerRadius="14dp"
             app:cardElevation="2dp">
 
@@ -322,7 +322,7 @@
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="#FFFFFF"
+            app:cardBackgroundColor="@color/surface_light"
             app:cardCornerRadius="14dp"
             app:cardElevation="2dp">
 
@@ -363,7 +363,7 @@
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="#FFFFFF"
+            app:cardBackgroundColor="@color/surface_light"
             app:cardCornerRadius="14dp"
             app:cardElevation="2dp">
 
