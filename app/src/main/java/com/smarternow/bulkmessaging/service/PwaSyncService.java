@@ -127,32 +127,51 @@ public class PwaSyncService {
                                         if(remoteId.isEmpty() || phone.isEmpty()){
                                             throw new IllegalStateException("PWA contact at row "+(i+1)+" has no remote ID or phone number. No partial sync was saved.");
                                         }
-                                        Object groupValue=co.opt("groupRemoteId");
-                                        String grId=(groupValue==null || JSONObject.NULL.equals(groupValue)) ? "" : String.valueOf(groupValue).trim();
-                                        long updatedAt=co.optLong("updatedAt", System.currentTimeMillis());
+                                        JSONArray groupIds=co.optJSONArray("groupRemoteIds");
+                                        java.util.List<String> remoteGroupIds=new java.util.ArrayList<>();
+                                        if(groupIds!=null){
+                                            for(int gi=0;gi<groupIds.length();gi++){
+                                                String id=groupIds.optString(gi,"").trim();
+                                                if(!id.isEmpty()&&!remoteGroupIds.contains(id))remoteGroupIds.add(id);
+                                            }
+                                        }else{
+                                            Object groupValue=co.opt("groupRemoteId");
+                                            String legacy=(groupValue==null||JSONObject.NULL.equals(groupValue))?"":String.valueOf(groupValue).trim();
+                                            if(!legacy.isEmpty())remoteGroupIds.add(legacy);
+                                        }
+                                        long updatedAt=co.optLong("updatedAt",System.currentTimeMillis());
                                         boolean archived=co.optInt("archived",0)==1;
                                         Contact existing=db.contactDao().getContactByRemoteId(remoteId);
-                                        long localGroupId=-1L;
-                                        if(!grId.isEmpty()){
-                                            Group gg=db.groupDao().getGroupByRemoteId(grId);
-                                            if(gg==null){
-                                                throw new IllegalStateException("PWA contact refers to a group that was not included in the download. No partial sync was saved.");
-                                            }
-                                            localGroupId=gg.getId();
+                                        java.util.List<Group> resolvedGroups=new java.util.ArrayList<>();
+                                        for(String groupRemoteId:remoteGroupIds){
+                                            Group gg=db.groupDao().getGroupByRemoteId(groupRemoteId);
+                                            if(gg==null)throw new IllegalStateException("PWA contact refers to a group that was not included in the download. No partial sync was saved.");
+                                            resolvedGroups.add(gg);
                                         }
+                                        long localGroupId=resolvedGroups.isEmpty()?-1L:resolvedGroups.get(0).getId();
+                                        String legacyGroupId=resolvedGroups.isEmpty()?null:resolvedGroups.get(0).getRemoteId();
+                                        Contact target=existing;
                                         if(existing!=null){
-                                            if(updatedAt >= existing.getUpdatedAt()){
+                                            if(updatedAt>=existing.getUpdatedAt()){
                                                 existing.setName(name);
                                                 existing.setPhoneNumber(phone);
                                                 existing.setGroupId(localGroupId);
-                                                existing.setGroupRemoteId(grId.isEmpty()?null:grId);
+                                                existing.setGroupRemoteId(legacyGroupId);
                                                 existing.setUpdatedAt(updatedAt);
                                                 existing.setArchived(archived);
                                                 db.contactDao().update(existing);
                                             }
-                                        } else {
-                                            Contact nc=new Contact(remoteId,name,phone,localGroupId,grId.isEmpty()?null:grId,updatedAt,archived);
-                                            db.contactDao().insert(nc);
+                                        }else{
+                                            Contact nc=new Contact(remoteId,name,phone,localGroupId,legacyGroupId,updatedAt,archived);
+                                            long insertedId=db.contactDao().insert(nc);
+                                            nc.setId(insertedId);
+                                            target=nc;
+                                        }
+                                        if(target!=null){
+                                            db.contactDao().clearMemberships(target.getId());
+                                            for(Group membershipGroup:resolvedGroups){
+                                                db.contactDao().addMembership(new com.smarternow.bulkmessaging.model.ContactGroupMembership(target.getId(),membershipGroup.getId(),membershipGroup.getRemoteId()));
+                                            }
                                         }
                                     }
                                 }
@@ -193,6 +212,11 @@ public class PwaSyncService {
                     JSONObject jo=new JSONObject();
                     jo.put("remoteId", c.getRemoteId()); jo.put("name", c.getName());
                     jo.put("phoneNumber", c.getPhoneNumber());
+                    JSONArray membershipIds=new JSONArray();
+                    for(com.smarternow.bulkmessaging.model.ContactGroupMembership membership:db.contactDao().getMemberships(c.getId())){
+                        if(membership.groupRemoteId!=null&&!membership.groupRemoteId.isEmpty())membershipIds.put(membership.groupRemoteId);
+                    }
+                    jo.put("groupRemoteIds",membershipIds);
                     jo.put("groupRemoteId", c.getGroupRemoteId()==null ? JSONObject.NULL : c.getGroupRemoteId());
                     jo.put("updatedAt", c.getUpdatedAt()); jo.put("archived", c.isArchived()?1:0);
                     jContacts.put(jo);
