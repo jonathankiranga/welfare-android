@@ -68,7 +68,7 @@ public abstract class AppDatabase extends RoomDatabase {
         public void migrate(SupportSQLiteDatabase db) {
             // Preserve every contact while removing the group foreign key that
             // previously cascade-deleted contacts when a group was replaced/deleted.
-            db.execSQL("CREATE TABLE contacts_new (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, remoteId TEXT, name TEXT, phoneNumber TEXT, groupId INTEGER NOT NULL DEFAULT -1, groupRemoteId TEXT, updatedAt INTEGER NOT NULL, archived INTEGER NOT NULL)");
+            db.execSQL("CREATE TABLE contacts_new (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, remoteId TEXT, name TEXT, phoneNumber TEXT, groupId INTEGER NOT NULL, groupRemoteId TEXT, updatedAt INTEGER NOT NULL, archived INTEGER NOT NULL)");
             db.execSQL("INSERT INTO contacts_new (id, remoteId, name, phoneNumber, groupId, groupRemoteId, updatedAt, archived) SELECT id, remoteId, name, phoneNumber, groupId, groupRemoteId, updatedAt, archived FROM contacts");
             db.execSQL("DROP TABLE contacts");
             db.execSQL("ALTER TABLE contacts_new RENAME TO contacts");
