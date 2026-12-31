@@ -9,14 +9,15 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.smarternow.bulkmessaging.model.Contact;
+import com.smarternow.bulkmessaging.model.ContactGroupMembership;
 import com.smarternow.bulkmessaging.model.Group;
 import com.smarternow.bulkmessaging.model.SmsMessage;
 import com.smarternow.bulkmessaging.model.SmsRecipient;
 import com.smarternow.bulkmessaging.model.TenantMetadata;
 
 @Database(
-        entities = {Group.class, Contact.class, SmsMessage.class, SmsRecipient.class, TenantMetadata.class},
-        version = 5,
+        entities = {Group.class, Contact.class, ContactGroupMembership.class, SmsMessage.class, SmsRecipient.class, TenantMetadata.class},
+        version = 6,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -78,6 +79,17 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS contact_group_memberships (contactId INTEGER NOT NULL, groupId INTEGER NOT NULL, groupRemoteId TEXT, PRIMARY KEY(contactId,groupId))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_contact_group_memberships_groupId ON contact_group_memberships(groupId)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_contact_group_memberships_contactId ON contact_group_memberships(contactId)");
+            // Preserve every pre-existing single-group assignment as a membership.
+            db.execSQL("INSERT OR IGNORE INTO contact_group_memberships (contactId,groupId,groupRemoteId) SELECT c.id,c.groupId,c.groupRemoteId FROM contacts c INNER JOIN groups g ON g.id=c.groupId WHERE c.groupId >= 0");
+        }
+    };
+
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -86,7 +98,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "smarternow_db"
-                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).fallbackToDestructiveMigration().build();
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).fallbackToDestructiveMigration().build();
                 }
             }
         }
