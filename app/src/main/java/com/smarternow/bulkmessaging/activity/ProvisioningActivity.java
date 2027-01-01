@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.smarternow.bulkmessaging.R;
+import com.smarternow.bulkmessaging.util.ChallengeAwareApiClient;
 import com.smarternow.bulkmessaging.util.DeviceBindingManager;
 import com.smarternow.bulkmessaging.util.PrefsManager;
 
@@ -81,7 +82,7 @@ public class ProvisioningActivity extends AppCompatActivity {
             throw new IllegalStateException("PWA API error (HTTP " + response.code() + ") at "
                     + endpoint + ": expected JSON but received "
                     + (html ? "HTML" : (contentType.isEmpty() ? "an unknown response format" : contentType))
-                    + ". Check that /api requests are routed to the Node.js application.");
+                    + ". The hosting security challenge may still be active, or /api requests may not be routed to the Node.js application.");
         }
         final JSONObject result;
         try {
@@ -117,7 +118,7 @@ public class ProvisioningActivity extends AppCompatActivity {
             Request request = new Request.Builder().url(api("admin/login"))
                     .post(RequestBody.create(payload.toString(), MediaType.parse("application/json")))
                     .header("Content-Type", "application/json").build();
-            client.newCall(request).enqueue(new Callback() {
+            ChallengeAwareApiClient.execute(client, request, new Callback() {
                 @Override public void onFailure(Call call, IOException error) {
                     runOnUiThread(() -> {
                         signIn.setEnabled(true);
@@ -138,7 +139,9 @@ public class ProvisioningActivity extends AppCompatActivity {
                         });
                     }
                 }
-            });
+            }, (retryNumber, maxRetries) -> status.setText(
+                    "Hosting security verification detected. Waiting 5 seconds before retry "
+                            + retryNumber + " of " + maxRetries + "…"))
         } catch (Exception error) {
             signIn.setEnabled(true);
             status.setText(error.getMessage());
@@ -148,7 +151,7 @@ public class ProvisioningActivity extends AppCompatActivity {
     private void loadOrganisations() {
         Request request = new Request.Builder().url(api("tenants"))
                 .get().header("X-Admin-Token", adminToken).build();
-        client.newCall(request).enqueue(new Callback() {
+        ChallengeAwareApiClient.execute(client, request, new Callback() {
             @Override public void onFailure(Call call, IOException error) {
                 runOnUiThread(() -> {
                     signIn.setEnabled(true);
@@ -187,7 +190,9 @@ public class ProvisioningActivity extends AppCompatActivity {
                     });
                 }
             }
-        });
+        }, (retryNumber, maxRetries) -> status.setText(
+                "Hosting security verification detected. Waiting 5 seconds before retry "
+                        + retryNumber + " of " + maxRetries + "…"))
     }
 
     private void provision() {
