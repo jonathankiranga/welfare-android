@@ -66,6 +66,37 @@ public class ProvisioningActivity extends AppCompatActivity {
         return prefs.getPwaUrl().replaceAll("/api/?$", "") + "/api/" + endpoint;
     }
 
+    /**
+     * Read API responses defensively. cPanel/Passenger rewrite and 404 pages
+     * may be HTML; JSONObject must not be given an HTML document.
+     */
+    private JSONObject readJsonResponse(Response response, String endpoint) throws IOException {
+        String raw = response.body() != null ? response.body().string() : "";
+        String trimmed = raw.trim();
+        String contentType = response.header("Content-Type", "");
+        if (!trimmed.startsWith("{")) {
+            boolean html = contentType.toLowerCase(java.util.Locale.ROOT).contains("html")
+                    || trimmed.regionMatches(true, 0, "<!DOCTYPE", 0, 9)
+                    || trimmed.regionMatches(true, 0, "<html", 0, 5);
+            throw new IllegalStateException("PWA API error (HTTP " + response.code() + ") at "
+                    + endpoint + ": expected JSON but received "
+                    + (html ? "HTML" : (contentType.isEmpty() ? "an unknown response format" : contentType))
+                    + ". Check that /api requests are routed to the Node.js application.");
+        }
+        final JSONObject result;
+        try {
+            result = new JSONObject(trimmed);
+        } catch (org.json.JSONException error) {
+            throw new IllegalStateException("PWA returned invalid JSON (HTTP " + response.code()
+                    + ") from " + endpoint + ".", error);
+        }
+        if (!response.isSuccessful()) {
+            throw new IllegalStateException("PWA API error (HTTP " + response.code() + "): "
+                    + result.optString("error", "Request failed."));
+        }
+        return result;
+    }
+
     private void signIn() {
         String user = username.getText().toString().trim();
         String pass = password.getText().toString();
@@ -94,10 +125,8 @@ public class ProvisioningActivity extends AppCompatActivity {
                     });
                 }
                 @Override public void onResponse(Call call, Response response) throws IOException {
-                    String raw = response.body() != null ? response.body().string() : "";
                     try {
-                        JSONObject result = new JSONObject(raw);
-                        if (!response.isSuccessful()) throw new IllegalStateException(result.optString("error", "Sign-in failed."));
+                        JSONObject result = readJsonResponse(response, "/api/admin/login");
                         String token = result.optString("token", "");
                         if (token.isEmpty()) throw new IllegalStateException("The server did not return an administrator session.");
                         adminToken = token;
@@ -127,10 +156,8 @@ public class ProvisioningActivity extends AppCompatActivity {
                 });
             }
             @Override public void onResponse(Call call, Response response) throws IOException {
-                String raw = response.body() != null ? response.body().string() : "";
                 try {
-                    JSONObject result = new JSONObject(raw);
-                    if (!response.isSuccessful()) throw new IllegalStateException(result.optString("error", "Could not load organisations."));
+                    JSONObject result = readJsonResponse(response, "/api/tenants");
                     JSONArray rows = result.optJSONArray("tenants");
                     if (rows == null || rows.length() == 0) throw new IllegalStateException("No active organisations are available. Create the organisation in the PWA first.");
                     List<String> names = new ArrayList<>();
