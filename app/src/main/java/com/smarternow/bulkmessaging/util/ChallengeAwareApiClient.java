@@ -72,6 +72,9 @@ public final class ChallengeAwareApiClient {
      * an HTML response and a recognisable browser/bot-verification marker.
      */
     static boolean isBotChallenge(Response response) throws IOException {
+        String challengeHeader = response.header("cf-mitigated", "");
+        if ("challenge".equalsIgnoreCase(challengeHeader)) return true;
+
         String contentType = response.header("Content-Type", "").toLowerCase(Locale.ROOT);
         if (!contentType.contains("html")) return false;
 
