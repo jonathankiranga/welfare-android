@@ -82,7 +82,7 @@ public class ProvisioningActivity extends AppCompatActivity {
             throw new IllegalStateException("PWA API error (HTTP " + response.code() + ") at "
                     + endpoint + ": expected JSON but received "
                     + (html ? "HTML" : (contentType.isEmpty() ? "an unknown response format" : contentType))
-                    + ". Check that /api requests are routed to the Node.js application.");
+                    + ". The hosting security challenge may still be active, or /api requests may not be routed to the Node.js application.");
         }
         final JSONObject result;
         try {
