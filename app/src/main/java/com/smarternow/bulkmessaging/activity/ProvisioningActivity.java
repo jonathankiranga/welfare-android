@@ -141,7 +141,7 @@ public class ProvisioningActivity extends AppCompatActivity {
                 }
             }, (retryNumber, maxRetries) -> status.setText(
                     "Hosting security verification detected. Waiting 5 seconds before retry "
-                            + retryNumber + " of " + maxRetries + "…"))
+                            + retryNumber + " of " + maxRetries + "…"));
         } catch (Exception error) {
             signIn.setEnabled(true);
             status.setText(error.getMessage());
@@ -192,7 +192,7 @@ public class ProvisioningActivity extends AppCompatActivity {
             }
         }, (retryNumber, maxRetries) -> status.setText(
                 "Hosting security verification detected. Waiting 5 seconds before retry "
-                        + retryNumber + " of " + maxRetries + "…"))
+                        + retryNumber + " of " + maxRetries + "…"));
     }
 
     private void provision() {
